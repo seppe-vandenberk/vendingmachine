@@ -9,6 +9,7 @@
 #include "VakKnop.h"
 
 #include <QGridLayout>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
