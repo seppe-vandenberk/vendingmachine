@@ -11,7 +11,6 @@ function(voeg_test_toe naam)
     target_include_directories(${naam} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/doubles
         ${CMAKE_SOURCE_DIR}/interfaces
-        ${CMAKE_SOURCE_DIR}/levering
         ${CMAKE_SOURCE_DIR}/stubs
     )
     add_test(NAME ${naam} COMMAND ${naam})
@@ -64,13 +63,18 @@ target_link_libraries(TestContactloosController PRIVATE audio Qt6::Widgets)
 target_include_directories(TestContactloosController PRIVATE ${CMAKE_SOURCE_DIR}/ui)
 set_tests_properties(TestContactloosController PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-# Team C – koffiebereiding en uitgiftevak
-voeg_test_toe(test_koffie_uitgiftevak
-    ../levering/Uitgiftevak.h
-    ../levering/Uitgiftevak.cpp
-    ../levering/KoffieOpties.h
-    ../levering/KoffieOpties.cpp
-    ../levering/LeveringFout.h
-    ../levering/KoffieBereiding.h
-    ../levering/KoffieBereiding.cpp
+# Team C – productlevering & uitgiftevak
+voeg_test_toe(TestSpiraalUitgifte
+    doubles/TelLeveringListener.h
+    doubles/TelLeveringListener.cpp
 )
+voeg_test_toe(TestLiftUitgifte
+    doubles/TelLeveringListener.h
+    doubles/TelLeveringListener.cpp
+)
+voeg_test_toe(TestKoffieOpties)
+voeg_test_toe(TestKoffieBereiding
+    doubles/TelLeveringListener.h
+    doubles/TelLeveringListener.cpp
+)
+voeg_test_toe(TestUitgiftevak)

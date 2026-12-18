@@ -37,6 +37,22 @@ add_library(domain STATIC
     src/domain/Wisselgeld.h
     src/domain/Wisselgeld.cpp
 
+    # Team C – productlevering & uitgiftevak (puur C++, zonder Qt)
+    src/domain/LeveringFout.h
+    src/domain/LeveringListener.h
+    src/domain/Uitgiftevak.h
+    src/domain/Uitgiftevak.cpp
+    src/domain/BasisUitgifte.h
+    src/domain/BasisUitgifte.cpp
+    src/domain/SpiraalUitgifte.h
+    src/domain/SpiraalUitgifte.cpp
+    src/domain/LiftUitgifte.h
+    src/domain/LiftUitgifte.cpp
+    src/domain/KoffieOpties.h
+    src/domain/KoffieOpties.cpp
+    src/domain/KoffieBereiding.h
+    src/domain/KoffieBereiding.cpp
+
     # Configuratie – ontwerp van een automaat, ingesteld via de configurator
     src/configuratie/Betaalwijze.h
     src/configuratie/Leveringssysteem.h
@@ -48,6 +64,7 @@ add_library(domain STATIC
     src/configuratie/Voorbeeldontwerpen.cpp
 )
 target_include_directories(domain PUBLIC interfaces src/domain src/configuratie)
+target_include_directories(domain PRIVATE stubs)
 
 # --- Geluid: deuntjes synthetiseren, puur C++ (geen Qt) ---
 add_library(audio STATIC
@@ -98,14 +115,6 @@ qt_add_executable(vendingmachine
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
-    levering/Uitgiftevak.h
-    levering/Uitgiftevak.cpp
-    levering/KoffieOpties.h
-    levering/KoffieOpties.cpp
-    levering/LeveringFout.h
-    levering/KoffieBereiding.h
-    levering/KoffieBereiding.cpp
-    stubs/Vak.h
 
     # UI – automaat (voor- en achterkant) en configurator
     ui/Bedragweergave.h
@@ -126,7 +135,7 @@ qt_add_executable(vendingmachine
     ui/ContactloosController.cpp
 )
 
-target_include_directories(vendingmachine PRIVATE interfaces src/domain levering stubs ui)
+target_include_directories(vendingmachine PRIVATE interfaces src/domain ui)
 target_link_libraries(vendingmachine PRIVATE domain audio_qt Qt6::Widgets)
 
 # --- Unit tests (Qt Test) ---
