@@ -1,0 +1,25 @@
+# Build output
+build/
+build-*/
+out/
+
+# Qt Creator / CMake user files
+CMakeLists.txt.user*
+*.pro.user*
+CMakeUserPresets.json
+.qtcreator/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Compiled objects
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
