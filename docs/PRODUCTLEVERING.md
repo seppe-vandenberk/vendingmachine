@@ -1,21 +1,21 @@
 # Productlevering (Team C) – Architectuur, UML & Taakverdeling
 
-Dit document beschrijft het volledige ontwerp, de benodigde C++-klassen, de UML-diagrammen en de taakverdeling voor **2 programmeurs (elk met eigen AI-agent)** voor het onderdeel **Productlevering (Team C)**.
+Dit document beschrijft het volledige ontwerp, de benodigde C++-klassen, de UML-diagrammen en de taakverdeling in **Deel A** en **Deel B** voor **Team C (Productlevering)**.
 
-Alle leveringssystemen implementeren de afgesproken interface [`Productuitgifte`](../interfaces/Productuitgifte.h).
+> **Belangrijk – Geen UI in Team C:** Team C implementeert **uitsluitend domein- en leveringslogica (geen UI/widgets)**. Alle leveringssystemen implementeren de interface [`Productuitgifte`](../interfaces/Productuitgifte.h) en werken met **Qt signals & slots**, zodat een overkoepelende interface/controller en de UI later zonder aanpassingen kunnen worden gekoppeld.
 
 ---
 
 ## 1. Scope & Use Cases
 
-- **UC03 – Product ontvangen:** Het gekozen product vrijgeven via het uitgiftevak, afhankelijk van het automaattype:
+- **UC03 – Product ontvangen:** Het gekozen product vrijgeven afhankelijk van het automaattype:
   - **Snoepautomaat** → `SpiraalUitgifte`
   - **Drankautomaat** → `LiftUitgifte`
   - **Koffieautomaat** → `KoffieBereiding`
-- **UC07 – Melk & suiker bij de koffie:** Supplementen selecteren en meenemen in bereiding/prijs.
-- **UC08 (koppeling) – FIFO-voorraad:** Bij uitgifte wordt altijd het **voorste/oudste** product uit het `Vak` gehaald.
-- **FR1:** `kanLeveren(const Vak &vak)` controleert vóór levering of levering mogelijk is (voorraad + hardwarestatus).
-- **FR3 / UC11:** Als `lever(Vak &vak)` `false` teruggeeft, kan de aanroeper de concrete foutstatus opvragen en doorgeven aan `FoutcodeBeheer`.
+- **UC07 – Melk & suiker bij de koffie:** Supplementen kiezen en verwerken tijdens bereiding en prijsberekening.
+- **UC08 (koppeling) – FIFO-voorraad:** Bij levering wordt altijd het oudste product vooraan uit het `Vak` gehaald.
+- **FR1:** `kanLeveren(const Vak &vak)` controleert vóór levering of voorraad en hardwarestatus in orde zijn.
+- **FR3 / UC11:** Als `lever(Vak &vak)` `false` teruggeeft, wordt de concrete `LeveringFout` vastgelegd en via een signal (`leveringMislukt`) gemeld, zodat de aanroeper dit kan doorgeven aan `FoutcodeBeheer`.
 
 ---
 
@@ -23,6 +23,10 @@ Alle leveringssystemen implementeren de afgesproken interface [`Productuitgifte`
 
 ```mermaid
 classDiagram
+    class QObject {
+        <<Qt>>
+    }
+
     class Productuitgifte {
         <<interface>>
         +~Productuitgifte()
@@ -42,31 +46,44 @@ classDiagram
         BereidingMislukt
     }
 
-    class SpiraalUitgifte {
-        -bool m_spiraalGeblokkeerd
+    class BasisUitgifte {
+        <<abstract>>
+        -bool m_uitgiftevakVol
         -LeveringFout m_laatsteFout
-        -Uitgiftevak* m_uitgiftevak
-        +SpiraalUitgifte(Uitgiftevak* uitgiftevak)
         +kanLeveren(const Vak& vak) bool
         +lever(Vak& vak) bool
-        +setSpiraalGeblokkeerd(bool geblokkeerd) void
-        +isSpiraalGeblokkeerd() bool
         +getLaatsteFout() LeveringFout
+        +isUitgiftevakVol() bool
+        +setUitgiftevakVol(bool vol) void
+        #controleerLevering(const Vak& vak) LeveringFout*
+        #haalProductOp(Vak& vak) QString
+        +productGeleverd(QString vakCode, QString productNaam) signal
+        +leveringMislukt(LeveringFout fout, QString omschrijving) signal
+    }
+
+    class SpiraalUitgifte {
+        -bool m_spiraalGeblokkeerd
+        +SpiraalUitgifte(QObject* parent = nullptr)
+        +isSpiraalGeblokkeerd() bool
+        +setSpiraalGeblokkeerd(bool geblokkeerd) void
+        #controleerLevering(const Vak& vak) LeveringFout
+        +spiraalStatusGewijzigd(bool geblokkeerd) signal
     }
 
     class LiftUitgifte {
         -bool m_liftGeblokkeerd
         -bool m_koelingOk
         -double m_temperatuurC
-        -LeveringFout m_laatsteFout
-        -Uitgiftevak* m_uitgiftevak
-        +LiftUitgifte(Uitgiftevak* uitgiftevak)
-        +kanLeveren(const Vak& vak) bool
-        +lever(Vak& vak) bool
+        -double m_maxTemperatuurC
+        +LiftUitgifte(double maxTempC = 8.0, QObject* parent = nullptr)
+        +isLiftGeblokkeerd() bool
+        +isKoelingOk() bool
+        +getTemperatuur() double
         +setLiftGeblokkeerd(bool geblokkeerd) void
         +setKoelingOk(bool ok) void
         +setTemperatuur(double tempC) void
-        +getLaatsteFout() LeveringFout
+        #controleerLevering(const Vak& vak) LeveringFout
+        +koelingStatusGewijzigd(bool ok, double temperatuurC) signal
     }
 
     class KoffieOpties {
@@ -89,16 +106,14 @@ classDiagram
         -int m_suikerGram
         -bool m_zetgroepDefect
         -KoffieOpties m_opties
-        -LeveringFout m_laatsteFout
-        -Uitgiftevak* m_uitgiftevak
-        +KoffieBereiding(Uitgiftevak* uitgiftevak)
-        +kanLeveren(const Vak& vak) bool
-        +lever(Vak& vak) bool
+        +KoffieBereiding(QObject* parent = nullptr)
         +setOpties(const KoffieOpties& opties) void
         +getOpties() KoffieOpties
         +vulIngredienten(int waterMl, int bonenG, int melkMl, int suikerG) void
         +setZetgroepDefect(bool defect) void
-        +getLaatsteFout() LeveringFout
+        #controleerLevering(const Vak& vak) LeveringFout
+        #haalProductOp(Vak& vak) QString
+        +koffieBereid(QString productNaam, KoffieOpties opties) signal
     }
 
     class Uitgiftevak {
@@ -110,7 +125,7 @@ classDiagram
         +bevatProduct() bool
         +getProductNaam() QString
         +getDetailMelding() QString
-        +reset() void
+        +vakStatusGewijzigd(bool bevatProduct, QString productNaam) signal
     }
 
     class Vak {
@@ -122,61 +137,51 @@ classDiagram
     }
 
     class FoutcodeBeheer {
-        <<Team B/C - extern>>
+        <<extern / koppeling via signal>>
         +registreerFout(LeveringFout fout, const QString& context) void
     }
 
-    Productuitgifte <|.. SpiraalUitgifte
-    Productuitgifte <|.. LiftUitgifte
-    Productuitgifte <|.. KoffieBereiding
+    QObject <|-- BasisUitgifte
+    Productuitgifte <|.. BasisUitgifte
+    BasisUitgifte <|-- SpiraalUitgifte
+    BasisUitgifte <|-- LiftUitgifte
+    BasisUitgifte <|-- KoffieBereiding
+    QObject <|-- Uitgiftevak
 
-    SpiraalUitgifte --> Uitgiftevak : plaatst product in
-    LiftUitgifte --> Uitgiftevak : plaatst product in
-    KoffieBereiding --> Uitgiftevak : plaatst koffie in
     KoffieBereiding *-- KoffieOpties : gebruikt voor UC07
-
-    SpiraalUitgifte ..> LeveringFout
-    LiftUitgifte ..> LeveringFout
-    KoffieBereiding ..> LeveringFout
-
-    Productuitgifte ..> Vak : gebruikt
-    SpiraalUitgifte ..> FoutcodeBeheer : fout reden
-    LiftUitgifte ..> FoutcodeBeheer : fout reden
-    KoffieBereiding ..> FoutcodeBeheer : fout reden
+    BasisUitgifte ..> LeveringFout
+    BasisUitgifte ..> Vak : gebruikt
+    BasisUitgifte ..> Uitgiftevak : via signal productGeleverd
+    BasisUitgifte ..> FoutcodeBeheer : via signal leveringMislukt
 ```
 
 ---
 
-## 3. UML Sequentiediagram (UC03 & Foutafhandeling FR3)
+## 3. UML Sequentiediagram (UC03 & Signal-integratie)
 
 ```mermaid
 sequenceDiagram
-    actor Klant
-    participant Automaat
-    participant Uitgifte as Productuitgifte
+    participant Interface as Integratie-interface / Automaat
+    participant Uitgifte as Productuitgifte (Deel A / B)
     participant Vak as Vak (FIFO)
-    participant Uitgiftevak
-    participant FoutLog as FoutcodeBeheer
+    participant Uitgiftevak as Uitgiftevak (signal-slot)
+    participant FoutLog as FoutcodeBeheer (signal-slot)
 
-    Klant->>Automaat: Betaling voltooid voor vak A1
-    Automaat->>Uitgifte: kanLeveren(vak)
+    Interface->>Uitgifte: kanLeveren(vak)
     Uitgifte->>Vak: heeftVoorraad()
     Vak-->>Uitgifte: true
-    Uitgifte-->>Automaat: true
+    Uitgifte-->>Interface: true
 
-    Automaat->>Uitgifte: lever(vak)
+    Interface->>Uitgifte: lever(vak)
     alt Hardware en voorraad OK
         Uitgifte->>Vak: neemVolgendProduct()
         Vak-->>Uitgifte: productNaam
-        Uitgifte->>Uitgiftevak: plaatsProduct(productNaam, detail)
-        Uitgiftevak-->>Uitgifte: true
-        Uitgifte-->>Automaat: true
-        Automaat-->>Klant: Product klaar in uitgiftevak
-        Klant->>Uitgiftevak: neemUit()
-    else Hardwarefout (bv. spiraal geblokkeerd / koeling defect)
-        Uitgifte-->>Automaat: false
-        Automaat->>FoutLog: meld fout (getLaatsteFout)
-        Automaat-->>Klant: Levering mislukt / terugbetaling
+        Uitgifte-->>Uitgiftevak: emit productGeleverd(vakCode, productNaam)
+        Uitgiftevak-->>Uitgifte: emit vakStatusGewijzigd(true, ...)
+        Uitgifte-->>Interface: true
+    else Fout (spiraal geblokkeerd / koeling defect / ingredient op)
+        Uitgifte-->>FoutLog: emit leveringMislukt(fout, omschrijving)
+        Uitgifte-->>Interface: false
     end
 ```
 
@@ -184,100 +189,94 @@ sequenceDiagram
 
 ## 4. Overzicht van Alle Klassen & Bestanden
 
-Voorgestelde mappenstructuur zodat beide programmeurs zo weinig mogelijk in elkaars bestanden werken:
+Geen UI-bestanden in Team C; alles zit zuiver in domeinlogica + unit tests:
 
 ```text
 interfaces/
-  Productuitgifte.h          (reeds aanwezig - vast contract!)
+  Productuitgifte.h          (reeds aanwezig - vast contract)
 levering/
-  LeveringFout.h             (gedeelde enum + foutCodeNaarTekst helper)
-  SpiraalUitgifte.h/.cpp     (Persoon 1 - Snoepautomaat)
-  LiftUitgifte.h/.cpp        (Persoon 1 - Drankautomaat)
-  KoffieOpties.h/.cpp        (Persoon 2 - Melk & suiker UC07)
-  KoffieBereiding.h/.cpp     (Persoon 2 - Koffieautomaat)
-  Uitgiftevak.h/.cpp         (Persoon 2 - Aflevervak voor klant)
-ui/                          (of widgets in levering/ui/)
-  KoffieOptiesWidget.h/.cpp  (Persoon 2 - UI melk & suiker)
-  UitgiftevakWidget.h/.cpp   (Persoon 2 - UI product ophalen)
-  HardwareSimulatieWidget.h/.cpp (Persoon 1 - optionele UI om spiraal/koeling-fout te testen)
+  LeveringFout.h             (Stap 0 - gedeelde fout-enum + omschrijving)
+  BasisUitgifte.h/.cpp       (Deel A - gedeelde QObject + Productuitgifte basisklasse met signals)
+  SpiraalUitgifte.h/.cpp     (Deel A - Snoepautomaat)
+  LiftUitgifte.h/.cpp        (Deel A - Drankautomaat)
+  KoffieOpties.h/.cpp        (Deel B - Melk & suiker UC07)
+  KoffieBereiding.h/.cpp     (Deel B - Koffieautomaat UC03 + UC07)
+  Uitgiftevak.h/.cpp         (Deel B - Aflevervak met signals/slots)
+stubs/
+  Vak.h                      (Tijdelijke test/compile-stub tot Team B de echte Vak.h pusht)
 tests/
-  test_fysieke_levering.cpp  (Persoon 1 - tests SpiraalUitgifte & LiftUitgifte)
-  test_koffie_uitgiftevak.cpp (Persoon 2 - tests KoffieBereiding, KoffieOpties & Uitgiftevak)
+  test_fysieke_levering.cpp  (Deel A - QtTest unit tests voor SpiraalUitgifte & LiftUitgifte)
+  test_koffie_uitgiftevak.cpp (Deel B - QtTest unit tests voor KoffieBereiding, KoffieOpties & Uitgiftevak)
 ```
 
-### Contractafspraak met Team B (`Vak`)
-Omdat `Productuitgifte.h` werkt met `Vak &vak` (en `Vak` door Team B beheerd wordt), spreken we minstens deze operaties op `Vak` af (of gebruiken tijdelijk een test-stub totdat Team B `Vak.h` pusht):
+### Verwacht contract van `Vak` (Team B)
+`Productuitgifte` werkt op `Vak`. Zolang Team B `Vak.h` nog niet heeft gepusht, wordt via `stubs/Vak.h` dit minimale contract aangehouden:
 - `bool heeftVoorraad() const`
-- `QString getCode() const` (of `std::string`)
+- `QString getCode() const`
 - `QString getProductNaam() const`
-- `QString neemVolgendProduct()` (haalt oudste item vooraan uit de FIFO-queue bij succesvolle uitgifte)
+- `QString neemVolgendProduct()` (verwijdert en retourneert oudste item uit FIFO-wachtrij)
 
 ---
 
-## 5. Taakverdeling voor 2 Personen
+## 5. Taakverdeling: Deel A & Deel B
 
-### Stap 0 – Gezamenlijke Start (samen of door één iemand eerst pushen)
-- [ ] `levering/LeveringFout.h` aanmaken met `enum class LeveringFout` en hulpfunctie `foutNaarOmschrijving(LeveringFout)`
-- [ ] `Vak`-interface/methodes afstemmen met Team B (zodat `SpiraalUitgifte`, `LiftUitgifte` en `KoffieBereiding` hetzelfde `Vak` gebruiken)
-- [ ] `Uitgiftevak.h` interface-signaturen vastleggen zodat Persoon 1 deze al kan aanroepen
+### Stap 0 – Gedeelde Basis
+- [ ] `levering/LeveringFout.h` aanmaken met `enum class LeveringFout` en `leveringFoutNaarTekst(...)`
+- [ ] `levering/BasisUitgifte.h` & `.cpp` aanmaken met gemeenschappelijke `Productuitgifte`-implementatie, `QObject` signals (`productGeleverd`, `leveringMislukt`) en slot (`setUitgiftevakVol`)
+- [ ] Tijdelijke `stubs/Vak.h` voorzien zolang Team B `Vak.h` nog niet gepusht heeft
 
 ---
 
-### Deel A – Persoon 1 (Wij): Fysieke Levering (`SpiraalUitgifte` & `LiftUitgifte`)
+### Deel A – Fysieke Leveringssystemen (`SpiraalUitgifte` & `LiftUitgifte`)
 
-**Focus:** Snoepautomaat (spiraal), Drankautomaat (lift + koeling), en hardwarefout-simulatie.
+**Scope:** Alleen C++-domeinlogica en Qt signals/slots voor snoep- en drankautomaat. **Geen UI.**
 
+- [ ] **`BasisUitgifte` implementeren (`levering/BasisUitgifte.h` & `.cpp`)**
+  - Erft van `QObject` en `Productuitgifte`
+  - Template-method patroon: `kanLeveren` en `lever` delegeren specifieke checks naar `controleerLevering(const Vak &vak)`
+  - Emits `productGeleverd(vakCode, productNaam)` bij succes en `leveringMislukt(fout, omschrijving)` bij fout
 - [ ] **`SpiraalUitgifte` implementeren (`levering/SpiraalUitgifte.h` & `.cpp`)**
-  - Erft over van `Productuitgifte`
-  - `kanLeveren(const Vak &vak)`: controleert `vak.heeftVoorraad()`, `!m_spiraalGeblokkeerd` en of `m_uitgiftevak` vrij is (`!m_uitgiftevak->bevatProduct()`)
-  - `lever(Vak &vak)`: controleert `kanLeveren`, zet bij fout `m_laatsteFout` (bv. `VakLeeg`, `SpiraalGeblokkeerd`, `UitgiftevakVol`) en returnt `false`; bij succes neemt product uit `vak` en plaatst het in `Uitgiftevak`
-  - Methods voor foutsimulatie: `setSpiraalGeblokkeerd(bool)` & `getLaatsteFout()`
+  - Snoepautomaat (`UC03`): controleert spiraalblokkade (`m_spiraalGeblokkeerd`), uitgiftevakstatus en `vak.heeftVoorraad()`
+  - Slot `setSpiraalGeblokkeerd(bool)` + signal `spiraalStatusGewijzigd(bool)`
 - [ ] **`LiftUitgifte` implementeren (`levering/LiftUitgifte.h` & `.cpp`)**
-  - Erft over van `Productuitgifte`
-  - Houdt `m_liftGeblokkeerd`, `m_koelingOk` en optioneel `m_temperatuurC` (bv. max `8.0 °C` voor gekoelde drank) bij
-  - `kanLeveren(const Vak &vak)`: controleert voorraad, liftstatus, koeling en vrij `Uitgiftevak`
-  - `lever(Vak &vak)`: haalt product uit `vak` (FIFO) en plaatst in `Uitgiftevak`; bij defecte koeling of geblokkeerde lift wordt er **geen** product uit `vak` verwijderd en returnt `false` met juiste `LeveringFout`
-- [ ] **Optioneel UI-paneel voor technieker/demo (`HardwareSimulatieWidget`)**
-  - Toggle/checkboxes om `SpiraalGeblokkeerd`, `LiftGeblokkeerd` en `KoelingDefect` te simuleren voor **UC11**
+  - Drankautomaat (`UC03`): controleert liftblokkade (`m_liftGeblokkeerd`), koelingsstatus (`m_koelingOk`), temperatuur (`m_temperatuurC <= m_maxTemperatuurC`), uitgiftevakstatus en `vak.heeftVoorraad()`
+  - Slots `setLiftGeblokkeerd(bool)`, `setKoelingOk(bool)`, `setTemperatuur(double)` + signal `koelingStatusGewijzigd(bool, double)`
 - [ ] **Unit tests schrijven (`tests/test_fysieke_levering.cpp`)**
-  - Test `SpiraalUitgifte`: normale levering, leeg vak, geblokkeerde spiraal (voorraad blijft intact!)
-  - Test `LiftUitgifte`: normale levering, defecte koeling / te hoge temperatuur, geblokkeerde lift, vol uitgiftevak
+  - Tests voor `SpiraalUitgifte`: succesvolle FIFO-levering, leeg vak, geblokkeerde spiraal (voorraad blijft intact), vol uitgiftevak, en signal-emissie (`QSignalSpy`)
+  - Tests voor `LiftUitgifte`: succesvolle levering, defecte koeling, te hoge temperatuur, geblokkeerde lift, en signal-emissie
 
 ---
 
-### Deel B – Persoon 2 (Andere coder + agent): Koffiebereiding, Supplementen & `Uitgiftevak`
+### Deel B – Koffiebereiding, Supplementen & `Uitgiftevak`
 
-**Focus:** Koffieautomaat (`UC03` + `UC07`) en het gedeelde `Uitgiftevak` waar alle geleverde producten terechtkomen.
+**Scope:** Alleen C++-domeinlogica en Qt signals/slots voor koffieautomaat (`UC03` + `UC07`) en `Uitgiftevak`. **Geen UI.**
 
 - [ ] **`Uitgiftevak` implementeren (`levering/Uitgiftevak.h` & `.cpp`)**
-  - Houdt staat bij of er een product klaarstaat (`m_bevatProduct`, `m_productNaam`, `m_detailMelding`)
-  - `plaatsProduct(...)`: weigert (`false`) als er nog een niet-opgehaald product in ligt
-  - `neemUit()`: geeft product terug en maakt het vak weer vrij voor de volgende levering
-- [ ] **`KoffieOpties` / Supplementen implementeren (`levering/KoffieOpties.h` & `.cpp`)** — **UC07**
-  - Keuzes voor `melkNiveau` (bv. `0` = geen, `1` = normaal, `2` = extra) en `suikerNiveau` (bv. `0`–`3`)
-  - Berekening van eventuele meerprijs in eurocent (`int`, conform `Betaling.h`)
-  - Leesbare omschrijving genereren voor het uitgiftevak (bv. `"Espresso (met melk, 2x suiker)"`)
+  - Erft van `QObject`
+  - Houdt bij of er een product klaarstaat (`m_bevatProduct`, `m_productNaam`, `m_detailMelding`)
+  - Slot `plaatsProduct(const QString &vakCode, const QString &naam)`: kan direct op `BasisUitgifte::productGeleverd` worden aangesloten; emitteert `vakStatusGewijzigd(bool, const QString &)` (en `volStatusGewijzigd(bool)` richting `BasisUitgifte::setUitgiftevakVol`)
+  - Slot `neemUit()`: geeft product vrij en reset het uitgiftevak
+- [ ] **`KoffieOpties` implementeren (`levering/KoffieOpties.h` & `.cpp`)** — **UC07**
+  - Keuzes voor `melkNiveau` (bv. `0`–`2`) en `suikerNiveau` (bv. `0`–`3`)
+  - Meerprijsberekening in eurocent (`int`, conform `Betaling.h`)
+  - Omschrijving genereren (bv. `"Espresso (melk: 1, suiker: 2)"`)
 - [ ] **`KoffieBereiding` implementeren (`levering/KoffieBereiding.h` & `.cpp`)** — **UC03 & UC07**
-  - Erft over van `Productuitgifte`
-  - Houdt interne ingrediënten bij (`waterMl`, `bonenGram`, `melkMl`, `suikerGram`) + `m_zetgroepDefect`
-  - `kanLeveren(const Vak &vak)`: controleert `vak.heeftVoorraad()`, voldoende water/bonen + gevraagde melk/suiker uit `KoffieOpties`, `!m_zetgroepDefect` en vrij `Uitgiftevak`
-  - `lever(Vak &vak)`: verbruikt benodigde ingrediënten, haalt koffie-item uit `vak` en plaatst bereide koffie incl. supplement-omschrijving in `Uitgiftevak`
-  - Bijvulfunctie `vulIngredienten(...)` t.b.v. bijvuller (`UC08`)
-- [ ] **Qt UI-widgets maken**
-  - `KoffieOptiesWidget`: schermpje/paneel met knoppen of spinboxes voor **Melk** en **Suiker** (`UC07`)
-  - `UitgiftevakWidget`: toont het afgeleverde product + knop **"Product uitnemen"**
+  - Erft bij voorkeur van `BasisUitgifte` (of direct `QObject` + `Productuitgifte`)
+  - Houdt ingrediëntenvoorraad bij (`waterMl`, `bonenGram`, `melkMl`, `suikerGram`) en `m_zetgroepDefect`
+  - Controleert voorraad + benodigde ingrediënten voor de gekozen `KoffieOpties`
+  - Verbruikt ingrediënten bij `lever(Vak &vak)`, werkt omschrijving bij en emitteert `koffieBereid` / `productGeleverd`
+  - Slot `vulIngredienten(...)` t.b.v. bijvuller (`UC08`)
 - [ ] **Unit tests schrijven (`tests/test_koffie_uitgiftevak.cpp`)**
-  - Test `Uitgiftevak`: plaatsen, weigeren indien vol, uitnemen
-  - Test `KoffieOpties`: meerprijsberekening en omschrijving
-  - Test `KoffieBereiding`: normale bereiding met melk & suiker, onvoldoende melk/water (`IngredientOp`), zetgroepdefect (`BereidingMislukt`)
+  - Tests voor `Uitgiftevak`: plaatsen, weigeren indien vol, uitnemen, signals
+  - Tests voor `KoffieOpties`: meerprijsberekening en omschrijving
+  - Tests voor `KoffieBereiding`: bereiding met melk & suiker, `IngredientOp`, `BereidingMislukt`, signal-emissie (`QSignalSpy`)
 
 ---
 
-### Stap 3 – Gezamenlijke Integratie
-- [ ] Alle nieuwe `.h`/`.cpp` bestanden toevoegen aan `CMakeLists.txt`
-- [ ] `SpiraalUitgifte`, `LiftUitgifte` en `KoffieBereiding` koppelen in de automaatklasse (`Automaat` / `MainWindow`)
-- [ ] Controleren dat een `false`-return van `lever()` de foutstatus meldt aan `FoutcodeBeheer` (FR3) en dat `AutomaatListener::automaatGewijzigd()` wordt aangeroepen
-- [ ] Volledige build & tests draaien:
+### Integratie achteraf (buiten Team C / gezamenlijk)
+- [ ] Tijdelijke `stubs/Vak.h` vervangen door de echte `Vak.h` van Team B
+- [ ] Via de overkoepelende interface/controller `SpiraalUitgifte`, `LiftUitgifte` en `KoffieBereiding` koppelen aan `Uitgiftevak`, `FoutcodeBeheer` en UI via Qt signals & slots
+- [ ] Build & tests draaien:
   ```sh
   cmake -S . -B build -DCMAKE_PREFIX_PATH=<path-to-Qt>/6.x/<kit>
   cmake --build build
