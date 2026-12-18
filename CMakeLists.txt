@@ -122,6 +122,8 @@ qt_add_executable(vendingmachine
     ui/MachineView.cpp
     ui/ConfiguratorPanel.h
     ui/ConfiguratorPanel.cpp
+    ui/ContactloosController.h
+    ui/ContactloosController.cpp
 )
 
 target_include_directories(vendingmachine PRIVATE interfaces src/domain levering stubs ui)

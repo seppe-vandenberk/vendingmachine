@@ -7,7 +7,10 @@
 #include <vector>
 
 class AutomaatOntwerp;
+class BetalingGeluiden;
 class ConfiguratorPanel;
+class QtGeluidSpeler;
+class SimulatieTerminal;
 class MachineView;
 class QTabWidget;
 
@@ -33,6 +36,13 @@ private:
     void werkTabTitelBij(int tabIndex);
 
     std::unique_ptr<Ui::MainWindow> m_ui;
+
+    // Betalen (team A): gedeeld door alle automaten. Moeten langer leven dan
+    // de ContactloosControllers (kinderen van de views).
+    std::unique_ptr<QtGeluidSpeler> m_geluidSpeler;
+    std::unique_ptr<BetalingGeluiden> m_betalingGeluiden;
+    std::unique_ptr<SimulatieTerminal> m_terminal;
+
     std::vector<std::unique_ptr<AutomaatOntwerp>> m_ontwerpen;
     std::vector<MachineView *> m_views; // niet-eigenaar: Qt ruimt de widgets op
     ConfiguratorPanel *m_configurator = nullptr;

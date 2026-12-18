@@ -47,6 +47,23 @@ voeg_test_toe(TestBetalingGeluiden
 )
 target_link_libraries(TestBetalingGeluiden PRIVATE audio)
 
+# UI – knop "Contactloos" gekoppeld aan een echte betaling met geluid
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+voeg_test_toe(TestContactloosController
+    doubles/NepGeluidSpeler.h doubles/NepGeluidSpeler.cpp
+    doubles/NepTerminal.h doubles/NepTerminal.cpp
+    ../ui/ContactloosController.h ../ui/ContactloosController.cpp
+    ../ui/MachineView.h ../ui/MachineView.cpp
+    ../ui/MachineVoorkant.h ../ui/MachineVoorkant.cpp
+    ../ui/MachineAchterkant.h ../ui/MachineAchterkant.cpp
+    ../ui/Keypad.h ../ui/Keypad.cpp
+    ../ui/VakKnop.h ../ui/VakKnop.cpp
+    ../ui/Bedragweergave.h ../ui/Bedragweergave.cpp
+)
+target_link_libraries(TestContactloosController PRIVATE audio Qt6::Widgets)
+target_include_directories(TestContactloosController PRIVATE ${CMAKE_SOURCE_DIR}/ui)
+set_tests_properties(TestContactloosController PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Team C – koffiebereiding en uitgiftevak
 voeg_test_toe(test_koffie_uitgiftevak
     ../levering/Uitgiftevak.h

@@ -2,8 +2,12 @@
 #include "./ui_mainwindow.h"
 
 #include "AutomaatOntwerp.h"
+#include "BetalingGeluiden.h"
 #include "ConfiguratorPanel.h"
+#include "ContactloosController.h"
 #include "MachineView.h"
+#include "QtGeluidSpeler.h"
+#include "SimulatieTerminal.h"
 #include "Voorbeeldontwerpen.h"
 
 #include <QHBoxLayout>
@@ -12,6 +16,9 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , m_ui(std::make_unique<Ui::MainWindow>())
+    , m_geluidSpeler(std::make_unique<QtGeluidSpeler>())
+    , m_betalingGeluiden(std::make_unique<BetalingGeluiden>(*m_geluidSpeler))
+    , m_terminal(std::make_unique<SimulatieTerminal>())
 {
     m_ui->setupUi(this);
     setWindowTitle(tr("Vending machine – configurator"));
@@ -46,6 +53,9 @@ void MainWindow::voegAutomaatToe(std::unique_ptr<AutomaatOntwerp> ontwerp)
     auto *view = new MachineView(*ontwerp, m_tabs);
     m_ontwerpen.push_back(std::move(ontwerp));
     m_views.push_back(view);
+
+    // Knop "Contactloos" → echte betaling met geluid (kind van de view).
+    new ContactloosController(*view, *m_terminal, *m_betalingGeluiden);
 
     werkTabTitelBij(m_tabs->addTab(view, QString()));
     connect(view, &MachineView::ontwerpGewijzigd, this,
