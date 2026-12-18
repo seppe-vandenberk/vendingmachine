@@ -38,11 +38,22 @@ Krijg je bij het bouwen de fout
 
 ### Betalen in de app
 
-1. Kies een product: klik op een vak of typ een code (bijv. `A1`) op het keypad.
-2. Klik **Contactloos** → je hoort de akkoord-piepjes, daarna het succesdeuntje en na 2 seconden **BAM BAM**.
+1. Kies een product door de code (bijv. `A1`) op het keypad in te geven en te bevestigen.
+   De vakken in de vitrine tonen enkel het aanbod; erop klikken doet niets.
+2. Betaal op één van deze manieren:
+   - **Munten**: klik op de gleuf *Munten* en kies een munt. Herhaal tot het bedrag betaald is;
+     het display toont wat er nog te betalen is.
+   - **Biljetten**: klik op de gleuf *Biljetten* en kies een biljet. Het wisselgeld komt in munten.
+   - **Contactloos**: klik op *Contactloos*.
+3. Bij elke munt, elk biljet of een goedgekeurde kaart hoor je een geluid; is alles betaald,
+   dan volgt het succesdeuntje en na 2 seconden **BAM BAM**.
+4. **Annuleer** geeft het ingeworpen geld terug.
 
-Nog niet klaar: de munt- en biljetgleuven zijn nog niet klikbaar (gebruik daarvoor `geluiddemo`),
-en het product verschijnt nog niet in het uitgiftevak.
+Per aankoop gebruik je één betaalwijze. Op de achterkant (pijl naast de automaat) zie je de
+wisselgeldbuisjes en de kassa, en kan je de buisjes aanvullen en de kassa legen.
+Melk & suiker kan je enkel kiezen bij een koffieautomaat.
+
+Nog niet klaar: het product verschijnt nog niet in het uitgiftevak.
 
 ## Tests
 

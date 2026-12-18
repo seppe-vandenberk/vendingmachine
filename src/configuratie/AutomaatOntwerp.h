@@ -48,7 +48,7 @@ public:
     int getRijen() const;
     int getKolommen() const;
     bool biedtAan(Betaalwijze betaalwijze) const;
-    bool heeftKoffieOpties() const;
+    bool heeftKoffieOpties() const; // enkel bij Leveringssysteem::Bereiding (koffie)
     const std::vector<VakOntwerp> &getVakken() const; // rij per rij: A1, A2, ..., B1, ...
     bool heeftVak(const std::string &code) const;
     const VakOntwerp &getVak(const std::string &code) const;

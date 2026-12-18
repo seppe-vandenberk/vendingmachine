@@ -5,11 +5,14 @@
 #include <QHash>
 #include <QString>
 
+#include <vector>
+
 class AutomaatOntwerp;
 class Keypad;
 class QHBoxLayout;
 class QGridLayout;
 class QLabel;
+class QToolButton;
 class VakKnop;
 
 // UI – de voorkant van een automaat, zoals de klant ze ziet (UC01–UC07):
@@ -33,6 +36,8 @@ public:
 signals:
     void vakGekozen(const QString &code);             // UC01
     void supplementenGewijzigd(int melk, int suiker); // UC07
+    void muntIngeworpen(int bedragCent);              // UC02
+    void biljetIngevoerd(int bedragCent);             // UC02
     void contactloosGevraagd();                       // UC02
     void annuleerGevraagd();                          // UC05
     void productUitgenomen();                         // UC03
@@ -46,7 +51,11 @@ private:
     QWidget *maakBedieningspaneel();
     QGridLayout *maakKoffieOpties(QWidget *ouder);
     QWidget *maakBetaalzone(QWidget *ouder);
-    QLabel *maakGleuf(const QString &tekst, QWidget *ouder) const;
+    // Gleuf met een menu van coupures; een keuze zendt `signaal(bedragCent)` uit.
+    QToolButton *maakGleuf(const QString &tekst,
+                           const std::vector<int> &coupuresCent,
+                           void (MachineVoorkant::*signaal)(int),
+                           QWidget *ouder);
     QHBoxLayout *maakUitgiftezone();
 
     void kiesVak(const QString &code);

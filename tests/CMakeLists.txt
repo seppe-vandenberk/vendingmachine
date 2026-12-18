@@ -46,12 +46,12 @@ voeg_test_toe(TestBetalingGeluiden
 )
 target_link_libraries(TestBetalingGeluiden PRIVATE audio)
 
-# UI – knop "Contactloos" gekoppeld aan een echte betaling met geluid
+# UI – betaalzone gekoppeld aan echte betalingen met geluid
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
-voeg_test_toe(TestContactloosController
+voeg_test_toe(TestBetaalController
     doubles/NepGeluidSpeler.h doubles/NepGeluidSpeler.cpp
     doubles/NepTerminal.h doubles/NepTerminal.cpp
-    ../ui/ContactloosController.h ../ui/ContactloosController.cpp
+    ../ui/BetaalController.h ../ui/BetaalController.cpp
     ../ui/MachineView.h ../ui/MachineView.cpp
     ../ui/MachineVoorkant.h ../ui/MachineVoorkant.cpp
     ../ui/MachineAchterkant.h ../ui/MachineAchterkant.cpp
@@ -59,9 +59,9 @@ voeg_test_toe(TestContactloosController
     ../ui/VakKnop.h ../ui/VakKnop.cpp
     ../ui/Bedragweergave.h ../ui/Bedragweergave.cpp
 )
-target_link_libraries(TestContactloosController PRIVATE audio Qt6::Widgets)
-target_include_directories(TestContactloosController PRIVATE ${CMAKE_SOURCE_DIR}/ui)
-set_tests_properties(TestContactloosController PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+target_link_libraries(TestBetaalController PRIVATE audio Qt6::Widgets)
+target_include_directories(TestBetaalController PRIVATE ${CMAKE_SOURCE_DIR}/ui)
+set_tests_properties(TestBetaalController PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # Team C – productlevering & uitgiftevak
 voeg_test_toe(TestSpiraalUitgifte

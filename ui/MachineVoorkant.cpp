@@ -2,14 +2,18 @@
 
 #include "AutomaatOntwerp.h"
 #include "Bedragweergave.h"
+#include "Biljet.h"
 #include "Keypad.h"
+#include "Munt.h"
 #include "VakKnop.h"
 
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPushButton>
 #include <QSlider>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 MachineVoorkant::MachineVoorkant(const AutomaatOntwerp &ontwerp, QWidget *parent)
@@ -55,8 +59,7 @@ QWidget *MachineVoorkant::maakVitrine()
     for (int rij = 0; rij < m_ontwerp.getRijen(); ++rij) {
         for (int kolom = 0; kolom < m_ontwerp.getKolommen(); ++kolom) {
             const QString code = QString::fromStdString(AutomaatOntwerp::codeVoor(rij, kolom));
-            auto *knop = new VakKnop(code, vitrine);
-            connect(knop, &VakKnop::clicked, this, [this, code] { kiesVak(code); });
+            auto *knop = new VakKnop(code, vitrine); // enkel weergave
             grid->addWidget(knop, rij, kolom);
             m_vakKnoppen.insert(code, knop);
         }
@@ -150,10 +153,18 @@ QWidget *MachineVoorkant::maakBetaalzone(QWidget *ouder)
 
     auto *gleuven = new QHBoxLayout;
     gleuven->setSpacing(4);
-    if (m_ontwerp.biedtAan(Betaalwijze::Munten))
-        gleuven->addWidget(maakGleuf(tr("Munten"), zone));
-    if (m_ontwerp.biedtAan(Betaalwijze::Biljetten))
-        gleuven->addWidget(maakGleuf(tr("Biljetten"), zone));
+    if (m_ontwerp.biedtAan(Betaalwijze::Munten)) {
+        std::vector<int> munten;
+        for (Munt munt : alleMunten)
+            munten.push_back(static_cast<int>(munt));
+        gleuven->addWidget(maakGleuf(tr("Munten"), munten, &MachineVoorkant::muntIngeworpen, zone));
+    }
+    if (m_ontwerp.biedtAan(Betaalwijze::Biljetten)) {
+        std::vector<int> biljetten;
+        for (Biljet biljet : alleBiljetten)
+            biljetten.push_back(static_cast<int>(biljet));
+        gleuven->addWidget(maakGleuf(tr("Biljetten"), biljetten, &MachineVoorkant::biljetIngevoerd, zone));
+    }
     layout->addLayout(gleuven);
 
     if (m_ontwerp.biedtAan(Betaalwijze::Contactloos)) {
@@ -165,11 +176,25 @@ QWidget *MachineVoorkant::maakBetaalzone(QWidget *ouder)
     return zone;
 }
 
-QLabel *MachineVoorkant::maakGleuf(const QString &tekst, QWidget *ouder) const
+QToolButton *MachineVoorkant::maakGleuf(const QString &tekst,
+                                        const std::vector<int> &coupuresCent,
+                                        void (MachineVoorkant::*signaal)(int),
+                                        QWidget *ouder)
 {
-    auto *gleuf = new QLabel(tekst, ouder);
+    auto *gleuf = new QToolButton(ouder);
     gleuf->setObjectName(QStringLiteral("gleuf"));
-    gleuf->setAlignment(Qt::AlignCenter);
+    gleuf->setText(tekst);
+    gleuf->setToolTip(tr("Klik om geld in te werpen"));
+    gleuf->setCursor(Qt::PointingHandCursor);
+    gleuf->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    gleuf->setPopupMode(QToolButton::InstantPopup);
+
+    auto *menu = new QMenu(gleuf);
+    for (int bedrag : coupuresCent) {
+        menu->addAction(Bedragweergave::alsTekst(bedrag), this,
+                        [this, signaal, bedrag] { emit (this->*signaal)(bedrag); });
+    }
+    gleuf->setMenu(menu);
     return gleuf;
 }
 

@@ -80,7 +80,9 @@ bool AutomaatOntwerp::biedtAan(Betaalwijze betaalwijze) const
 
 bool AutomaatOntwerp::heeftKoffieOpties() const
 {
-    return m_koffieOpties;
+    // Melk en suiker bestaan enkel bij een koffieautomaat (UC07). De keuze
+    // blijft bewaard, maar telt pas als de automaat koffie bereidt.
+    return m_koffieOpties && m_leveringssysteem == Leveringssysteem::Bereiding;
 }
 
 const std::vector<VakOntwerp> &AutomaatOntwerp::getVakken() const

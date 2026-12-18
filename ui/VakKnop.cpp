@@ -16,7 +16,10 @@ VakKnop::VakKnop(const QString &code, QWidget *parent)
     // Ignored: alle vakken even groot, ongeacht de lengte van de tekst.
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     setMinimumSize(36, 36);
-    setCursor(Qt::PointingHandCursor);
+    // Enkel weergave: de klant kiest een product door de code op het keypad
+    // in te geven, niet door op het vak te klikken.
+    setAttribute(Qt::WA_TransparentForMouseEvents);
+    setFocusPolicy(Qt::NoFocus);
     schrijfTekst();
 }
 

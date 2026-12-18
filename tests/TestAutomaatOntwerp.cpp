@@ -40,6 +40,7 @@ private slots:
 
     // FR6 – Observer
     void elkeWijzigingVerwittigtListeners();
+    void koffieOptiesEnkelBijKoffieautomaat();
     void ongeldigeWijzigingVerwittigtNiemand();
     void dubbelAanmeldenVerwittigtMaarEenKeer();
     void afgemeldeListenerWordtNietMeerVerwittigd();
@@ -207,6 +208,23 @@ void TestAutomaatOntwerp::elkeWijzigingVerwittigtListeners()
     m_ontwerp->vulAan("A1");
     m_ontwerp->vulAllesAan();
     QCOMPARE(m_teller->getAantal(), 12);
+}
+
+void TestAutomaatOntwerp::koffieOptiesEnkelBijKoffieautomaat()
+{
+    // UC07: melk & suiker bestaan enkel bij een koffieautomaat.
+    m_ontwerp->wijzigLeveringssysteem(Leveringssysteem::Spiraal);
+    m_ontwerp->zetKoffieOpties(true);
+    QVERIFY(!m_ontwerp->heeftKoffieOpties());
+
+    m_ontwerp->wijzigLeveringssysteem(Leveringssysteem::Lift);
+    QVERIFY(!m_ontwerp->heeftKoffieOpties());
+
+    m_ontwerp->wijzigLeveringssysteem(Leveringssysteem::Bereiding);
+    QVERIFY(m_ontwerp->heeftKoffieOpties());
+
+    m_ontwerp->zetKoffieOpties(false);
+    QVERIFY(!m_ontwerp->heeftKoffieOpties());
 }
 
 void TestAutomaatOntwerp::ongeldigeWijzigingVerwittigtNiemand()

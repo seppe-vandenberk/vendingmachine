@@ -53,6 +53,8 @@ signals:
     // Voorkant (klant)
     void vakGekozen(const QString &code);             // UC01
     void supplementenGewijzigd(int melk, int suiker); // UC07
+    void muntIngeworpen(int bedragCent);              // UC02
+    void biljetIngevoerd(int bedragCent);             // UC02
     void contactloosGevraagd();                       // UC02
     void annuleerGevraagd();                          // UC05
     void productUitgenomen();                         // UC03

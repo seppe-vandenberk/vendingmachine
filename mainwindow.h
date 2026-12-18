@@ -38,7 +38,7 @@ private:
     std::unique_ptr<Ui::MainWindow> m_ui;
 
     // Betalen (team A): gedeeld door alle automaten. Moeten langer leven dan
-    // de ContactloosControllers (kinderen van de views).
+    // de BetaalControllers (kinderen van de views).
     std::unique_ptr<QtGeluidSpeler> m_geluidSpeler;
     std::unique_ptr<BetalingGeluiden> m_betalingGeluiden;
     std::unique_ptr<SimulatieTerminal> m_terminal;

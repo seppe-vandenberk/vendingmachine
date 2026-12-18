@@ -2,9 +2,9 @@
 #include "./ui_mainwindow.h"
 
 #include "AutomaatOntwerp.h"
+#include "BetaalController.h"
 #include "BetalingGeluiden.h"
 #include "ConfiguratorPanel.h"
-#include "ContactloosController.h"
 #include "MachineView.h"
 #include "QtGeluidSpeler.h"
 #include "SimulatieTerminal.h"
@@ -54,8 +54,8 @@ void MainWindow::voegAutomaatToe(std::unique_ptr<AutomaatOntwerp> ontwerp)
     m_ontwerpen.push_back(std::move(ontwerp));
     m_views.push_back(view);
 
-    // Knop "Contactloos" → echte betaling met geluid (kind van de view).
-    new ContactloosController(*view, *m_terminal, *m_betalingGeluiden);
+    // Betaalzone (munten, biljetten, contactloos) → echte betaling met geluid (kind van de view).
+    new BetaalController(*view, *m_terminal, *m_betalingGeluiden);
 
     werkTabTitelBij(m_tabs->addTab(view, QString()));
     connect(view, &MachineView::ontwerpGewijzigd, this,

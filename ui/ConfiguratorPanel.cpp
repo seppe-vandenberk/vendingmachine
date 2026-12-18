@@ -259,8 +259,13 @@ void ConfiguratorPanel::laadUitOntwerp()
         vakje->setChecked(m_ontwerp->biedtAan(betaalwijze));
     }
     {
+        // Melk & suiker kan je enkel kiezen bij een koffieautomaat.
+        const bool koffie = m_ontwerp->getLeveringssysteem() == Leveringssysteem::Bereiding;
         const QSignalBlocker blokkeer(m_koffieOpties);
+        m_koffieOpties->setEnabled(koffie);
         m_koffieOpties->setChecked(m_ontwerp->heeftKoffieOpties());
+        m_koffieOpties->setToolTip(koffie ? QString()
+                                          : tr("Enkel beschikbaar bij levering \"Koffie – bereiding\""));
     }
     toonKleur();
     laadVakken();

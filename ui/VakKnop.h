@@ -8,7 +8,8 @@ class QResizeEvent;
 class VakOntwerp;
 
 // UI – één vak in de vitrine van de voorkant (UC01): toont code, product en
-// prijs. Kort de productnaam in tot wat er werkelijk in de knop past, ook
+// prijs. Niet klikbaar: kiezen gebeurt met de code op het keypad.
+// Kort de productnaam in tot wat er werkelijk in de knop past, ook
 // nadat het venster herschaald is. Een leeg of uitverkocht vak wordt grijs.
 class VakKnop : public QToolButton
 {

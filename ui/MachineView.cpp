@@ -113,6 +113,8 @@ void MachineView::maakNieuweVoorkant()
     auto *nieuw = new MachineVoorkant(m_ontwerp, m_stapel);
     connect(nieuw, &MachineVoorkant::vakGekozen, this, &MachineView::vakGekozen);
     connect(nieuw, &MachineVoorkant::supplementenGewijzigd, this, &MachineView::supplementenGewijzigd);
+    connect(nieuw, &MachineVoorkant::muntIngeworpen, this, &MachineView::muntIngeworpen);
+    connect(nieuw, &MachineVoorkant::biljetIngevoerd, this, &MachineView::biljetIngevoerd);
     connect(nieuw, &MachineVoorkant::contactloosGevraagd, this, &MachineView::contactloosGevraagd);
     connect(nieuw, &MachineVoorkant::annuleerGevraagd, this, &MachineView::annuleerGevraagd);
     connect(nieuw, &MachineVoorkant::productUitgenomen, this, &MachineView::productUitgenomen);
@@ -216,10 +218,6 @@ QToolButton#vak {
     font-size: 11px;
     padding: 2px;
 }
-QToolButton#vak:hover {
-    background: #ffffff;
-    border: 2px solid %1;
-}
 QToolButton#vak[leeg="true"] {
     background: #4a5663;
     border-color: #3a444f;
@@ -262,11 +260,18 @@ QLabel#sectieTitel {
     color: #ffffff;
     font-weight: 700;
 }
-QLabel#gleuf {
+QToolButton#gleuf {
     background: #15181c;
-    color: #8a929c;
+    color: #c9d1d9;
+    border: 1px solid #0b0e11;
     border-radius: 4px;
     padding: 5px 2px;
+}
+QToolButton#gleuf:hover {
+    border-color: %1;
+}
+QToolButton#gleuf::menu-indicator {
+    image: none;
 }
 QLabel#bakje {
     background: #15181c;
