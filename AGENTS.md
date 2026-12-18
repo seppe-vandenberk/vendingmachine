@@ -75,6 +75,18 @@ Geen if/else- of switch-ketens op een "type"-veld: dat is een teken dat er een p
 - Nieuwe bestanden **toevoegen aan `CMakeLists.txt`**, anders worden ze niet gebouwd en zie je ze niet in Qt Creator.
 - Kort commentaar bij elke klasse: verantwoordelijkheid, welk team, welke use case(s).
 
+## 3b. Tests (ook OOP)
+
+- Domeinlogica zit in de bibliotheek `domain` (zie `CMakeLists.txt`); de app en de tests linken ertegen.
+- Tests gebruiken **Qt Test**, in de map `tests/`:
+  - **één testklasse per domeinklasse** (`TestMuntbetaling` test `Muntbetaling`), in een eigen `.cpp`-bestand en een eigen testprogramma;
+  - testklasse = `QObject` met elke test als `private slot`; gedeelde opzet in `init()` (draait vóór elke test), niet in globale variabelen;
+  - meerdere invoerwaarden via data-driven tests (`test_data()` + `QFETCH`);
+  - testnamen beschrijven het gedrag (`annulerenGeeftExactDezelfdeMunten`) en vermelden de use case in een commentaar.
+- Afhankelijkheden van buitenaf (terminal, hardware, …) vervang je door een **test double** die de interface implementeert, in `tests/doubles/` (bijv. `NepTerminal`). Zet nooit testcode in de domeinklassen.
+- Nieuwe test registreren: `voeg_test_toe(TestKlasse)` in `tests/CMakeLists.txt`.
+- Uitvoeren: Qt Creator → *Tools → Tests → Run All Tests*, of `ctest` in de build-map. Alle tests moeten slagen vóór je commit.
+
 ## 4. Interfaces zijn een contract
 
 De headers in `interfaces/` zijn afgesproken tussen de teams:
@@ -94,5 +106,5 @@ De headers in `interfaces/` zijn afgesproken tussen de teams:
 2. Werk binnen het epic/team waarvoor je gevraagd wordt; wijzig geen code van andere teams zonder te vragen.
 3. Ontwerp eerst de klassen (verantwoordelijkheid, relaties), schrijf dan de code.
 4. Controleer na het schrijven elke regel van sectie 2 en 3. Voldoet iets niet: herschrijf het.
-5. Zorg dat het project nog compileert.
+5. Zorg dat het project nog compileert en dat alle tests slagen; schrijf tests voor nieuwe klassen.
 6. Commit of push alleen als de gebruiker daarom vraagt. Haal eerst de laatste versie binnen (`git pull --rebase`), want meerdere mensen werken op `main`.
