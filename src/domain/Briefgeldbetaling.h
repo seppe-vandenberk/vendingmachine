@@ -13,6 +13,8 @@ class Briefgeldbetaling final : public ContanteBetaling
 public:
     explicit Briefgeldbetaling(Geldbeheer &geldbeheer);
 
+    Betaalwijze getBetaalwijze() const override;
+
 private:
     bool isGeldigeCoupure(int bedragCent) const override;
 };

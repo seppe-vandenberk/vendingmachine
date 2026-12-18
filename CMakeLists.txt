@@ -4,7 +4,7 @@ project(vendingmachine VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Test)
 
 qt_standard_project_setup()
 
@@ -18,6 +18,7 @@ add_library(domain STATIC
     src/domain/Munt.h
     src/domain/Biljet.h
     src/domain/BetalingControle.h
+    src/domain/BetalingListener.h
     src/domain/AbstracteBetaling.h
     src/domain/AbstracteBetaling.cpp
     src/domain/ContanteBetaling.h
@@ -29,6 +30,8 @@ add_library(domain STATIC
     src/domain/BetaalTerminal.h
     src/domain/ContactlozeBetaling.h
     src/domain/ContactlozeBetaling.cpp
+    src/domain/SimulatieTerminal.h
+    src/domain/SimulatieTerminal.cpp
     src/domain/Geldbeheer.h
     src/domain/Geldbeheer.cpp
     src/domain/Wisselgeld.h
@@ -45,6 +48,48 @@ add_library(domain STATIC
     src/configuratie/Voorbeeldontwerpen.cpp
 )
 target_include_directories(domain PUBLIC interfaces src/domain src/configuratie)
+
+# --- Geluid: deuntjes synthetiseren, puur C++ (geen Qt) ---
+add_library(audio STATIC
+    src/audio/Klank.h
+    src/audio/Toon.h
+    src/audio/Toon.cpp
+    src/audio/Ruis.h
+    src/audio/Ruis.cpp
+    src/audio/Trommel.h
+    src/audio/Trommel.cpp
+    src/audio/Deuntje.h
+    src/audio/Deuntje.cpp
+    src/audio/MuntDeuntje.h
+    src/audio/MuntDeuntje.cpp
+    src/audio/BiljetDeuntje.h
+    src/audio/BiljetDeuntje.cpp
+    src/audio/AkkoordDeuntje.h
+    src/audio/AkkoordDeuntje.cpp
+    src/audio/SuccesDeuntje.h
+    src/audio/SuccesDeuntje.cpp
+    src/audio/GeluidSpeler.h
+    src/audio/BetalingGeluiden.h
+    src/audio/BetalingGeluiden.cpp
+)
+target_include_directories(audio PUBLIC src/audio)
+target_link_libraries(audio PUBLIC domain)
+
+# --- Geluid afspelen via Qt Multimedia (gedeeld door app en demo) ---
+add_library(audio_qt STATIC
+    src/audio/QtGeluidSpeler.h
+    src/audio/QtGeluidSpeler.cpp
+)
+target_link_libraries(audio_qt PUBLIC audio Qt6::Multimedia)
+
+# --- Demo: betaalgeluiden uitproberen (Qt Creator: kies run-target "geluiddemo") ---
+qt_add_executable(geluiddemo
+    WIN32 MACOSX_BUNDLE
+    demo/main.cpp
+    demo/GeluidDemoVenster.h
+    demo/GeluidDemoVenster.cpp
+)
+target_link_libraries(geluiddemo PRIVATE audio_qt Qt6::Widgets)
 
 # --- Qt-applicatie ---
 qt_add_executable(vendingmachine
@@ -80,7 +125,7 @@ qt_add_executable(vendingmachine
 )
 
 target_include_directories(vendingmachine PRIVATE interfaces src/domain levering stubs ui)
-target_link_libraries(vendingmachine PRIVATE domain Qt6::Widgets)
+target_link_libraries(vendingmachine PRIVATE domain audio_qt Qt6::Widgets)
 
 # --- Unit tests (Qt Test) ---
 enable_testing()

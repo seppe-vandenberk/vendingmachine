@@ -1,0 +1,144 @@
+#include "AkkoordDeuntje.h"
+#include "BiljetDeuntje.h"
+#include "MuntDeuntje.h"
+#include "SuccesDeuntje.h"
+#include "Toon.h"
+
+#include <QtTest>
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+// Unit tests voor de deuntjes en hun bouwstenen (Toon, Deuntje).
+class TestDeuntjes : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    // Toon
+    void frequentieVanMidi_data();
+    void frequentieVanMidi();
+    void ongeldigeToonGooit();
+
+    // Elk deuntje is hoorbaar, clipt niet en heeft de juiste lengte
+    void muntDeuntjeIsGeldig();
+    void biljetDeuntjeIsGeldig();
+    void akkoordDeuntjeIsGeldig();
+    void succesDeuntjeIsGeldig();
+
+    // Karakter van de deuntjes
+    void muntIsKortEnBiljetLanger();
+    void succesDeuntjeEindigtMetBamBam();
+    void genererenIsDeterministisch();
+    void ongeldigeSampleRateGooit();
+
+private:
+    static constexpr int sampleRate = 44100;
+
+    // Gedeelde controle: hoorbaar, binnen [-1, 1], lengte = duur × sampleRate.
+    void controleerGeldigeAudio(const Deuntje &deuntje);
+    static float piek(const std::vector<float> &samples, std::size_t van, std::size_t tot);
+};
+
+void TestDeuntjes::frequentieVanMidi_data()
+{
+    QTest::addColumn<int>("midi");
+    QTest::addColumn<double>("verwachtHz");
+    QTest::newRow("A4") << 69 << 440.0;
+    QTest::newRow("A5") << 81 << 880.0;
+    QTest::newRow("A3") << 57 << 220.0;
+}
+
+void TestDeuntjes::frequentieVanMidi()
+{
+    QFETCH(int, midi);
+    QFETCH(double, verwachtHz);
+    QVERIFY(std::abs(Toon::frequentieVanMidi(midi) - verwachtHz) < 1e-9);
+}
+
+void TestDeuntjes::ongeldigeToonGooit()
+{
+    QVERIFY_THROWS_EXCEPTION(std::invalid_argument, Toon(0.0, 1.0, 0.5));
+    QVERIFY_THROWS_EXCEPTION(std::invalid_argument, Toon(440.0, 0.0, 0.5));
+    QVERIFY_THROWS_EXCEPTION(std::invalid_argument, Toon(440.0, 1.0, 1.5));
+}
+
+void TestDeuntjes::controleerGeldigeAudio(const Deuntje &deuntje)
+{
+    const std::vector<float> samples = deuntje.genereer(sampleRate);
+
+    QCOMPARE(samples.size(),
+             static_cast<std::size_t>(std::ceil(deuntje.getDuurSec() * sampleRate)));
+    const float maximum = piek(samples, 0, samples.size());
+    QVERIFY2(maximum > 0.1f, "deuntje is (bijna) stil");
+    QVERIFY2(maximum <= 1.0f, "deuntje clipt");
+    QVERIFY(!deuntje.getNaam().empty());
+}
+
+void TestDeuntjes::muntDeuntjeIsGeldig()
+{
+    controleerGeldigeAudio(MuntDeuntje());
+}
+
+void TestDeuntjes::biljetDeuntjeIsGeldig()
+{
+    controleerGeldigeAudio(BiljetDeuntje());
+}
+
+void TestDeuntjes::akkoordDeuntjeIsGeldig()
+{
+    controleerGeldigeAudio(AkkoordDeuntje());
+}
+
+void TestDeuntjes::succesDeuntjeIsGeldig()
+{
+    controleerGeldigeAudio(SuccesDeuntje());
+}
+
+void TestDeuntjes::muntIsKortEnBiljetLanger()
+{
+    const MuntDeuntje munt;
+    const BiljetDeuntje biljet;
+    QVERIFY(munt.getDuurSec() < 1.0);
+    QVERIFY(biljet.getDuurSec() > munt.getDuurSec());
+}
+
+void TestDeuntjes::succesDeuntjeEindigtMetBamBam()
+{
+    // De BAM's (achtste 16 en 18 bij 140 BPM) zijn de luidste momenten.
+    const SuccesDeuntje deuntje;
+    const std::vector<float> samples = deuntje.genereer(sampleRate);
+    const double achtsteSec = 60.0 / 140.0 / 2.0;
+    const auto sampleOp = [](double sec) { return static_cast<std::size_t>(sec * sampleRate); };
+
+    const float melodie = piek(samples, 0, sampleOp(15 * achtsteSec));
+    const float bam1 = piek(samples, sampleOp(16 * achtsteSec), sampleOp(16.5 * achtsteSec));
+    const float bam2 = piek(samples, sampleOp(18 * achtsteSec), sampleOp(18.5 * achtsteSec));
+
+    QVERIFY(bam1 > melodie);
+    QVERIFY(bam2 > melodie);
+}
+
+void TestDeuntjes::genererenIsDeterministisch()
+{
+    const BiljetDeuntje deuntje; // bevat ruis
+    QCOMPARE(deuntje.genereer(sampleRate), deuntje.genereer(sampleRate));
+}
+
+void TestDeuntjes::ongeldigeSampleRateGooit()
+{
+    QVERIFY_THROWS_EXCEPTION(std::invalid_argument, MuntDeuntje().genereer(0));
+}
+
+float TestDeuntjes::piek(const std::vector<float> &samples, std::size_t van, std::size_t tot)
+{
+    float maximum = 0.0f;
+    for (std::size_t i = van; i < std::min(tot, samples.size()); ++i) {
+        maximum = std::max(maximum, std::abs(samples[i]));
+    }
+    return maximum;
+}
+
+QTEST_APPLESS_MAIN(TestDeuntjes)
+#include "TestDeuntjes.moc"

@@ -7,6 +7,11 @@ Muntbetaling::Muntbetaling(Geldbeheer &geldbeheer)
 {
 }
 
+Betaalwijze Muntbetaling::getBetaalwijze() const
+{
+    return Betaalwijze::Munten;
+}
+
 bool Muntbetaling::isGeldigeCoupure(int bedragCent) const
 {
     for (Munt munt : alleMunten) {

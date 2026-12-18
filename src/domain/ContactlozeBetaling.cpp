@@ -30,6 +30,7 @@ void ContactlozeBetaling::ontvang(int bedragCent)
     m_laatsteAntwoord = m_terminal.autoriseer(bedragCent);
     if (m_laatsteAntwoord == TerminalAntwoord::Goedgekeurd) {
         m_ontvangenCent = bedragCent;
+        meldOntvangen(bedragCent);
     }
 }
 
@@ -45,6 +46,7 @@ std::vector<int> ContactlozeBetaling::voltooi()
     }
     m_terminal.bevestig();
     reset();
+    meldVoltooid();
     return {};
 }
 
@@ -55,6 +57,11 @@ std::vector<int> ContactlozeBetaling::annuleer()
     }
     reset();
     return {};
+}
+
+Betaalwijze ContactlozeBetaling::getBetaalwijze() const
+{
+    return Betaalwijze::Contactloos;
 }
 
 std::optional<TerminalAntwoord> ContactlozeBetaling::getLaatsteAntwoord() const

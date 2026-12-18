@@ -11,6 +11,8 @@ class Muntbetaling final : public ContanteBetaling
 public:
     explicit Muntbetaling(Geldbeheer &geldbeheer);
 
+    Betaalwijze getBetaalwijze() const override;
+
 private:
     bool isGeldigeCoupure(int bedragCent) const override;
 };

@@ -1,5 +1,6 @@
 #include "AbstracteBetaling.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 void AbstracteBetaling::start(int teBetalenCent)
@@ -43,4 +44,31 @@ void AbstracteBetaling::beeindig()
 {
     m_teBetalenCent = 0;
     m_bezig = false;
+}
+
+void AbstracteBetaling::voegListenerToe(BetalingListener &listener)
+{
+    if (std::find(m_listeners.begin(), m_listeners.end(), &listener) == m_listeners.end()) {
+        m_listeners.push_back(&listener);
+    }
+}
+
+void AbstracteBetaling::verwijderListener(BetalingListener &listener)
+{
+    m_listeners.erase(std::remove(m_listeners.begin(), m_listeners.end(), &listener),
+                      m_listeners.end());
+}
+
+void AbstracteBetaling::meldOntvangen(int bedragCent) const
+{
+    for (BetalingListener *listener : m_listeners) {
+        listener->bedragOntvangen(getBetaalwijze(), bedragCent);
+    }
+}
+
+void AbstracteBetaling::meldVoltooid() const
+{
+    for (BetalingListener *listener : m_listeners) {
+        listener->betalingVoltooid(getBetaalwijze());
+    }
 }

@@ -40,6 +40,7 @@ void ContanteBetaling::ontvang(int bedragCent)
                                     "controleer eerst met controleer()");
     }
     m_escrow.push_back(bedragCent);
+    meldOntvangen(bedragCent);
 }
 
 int ContanteBetaling::getOntvangenCent() const
@@ -59,6 +60,7 @@ std::vector<int> ContanteBetaling::voltooi()
 
     m_escrow.clear();
     beeindig();
+    meldVoltooid();
     return wisselgeld;
 }
 

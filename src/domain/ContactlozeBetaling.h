@@ -32,6 +32,7 @@ public:
     std::vector<int> annuleer() override;
 
     BetalingControle controleer(int bedragCent) const override;
+    Betaalwijze getBetaalwijze() const override;
 
     // Antwoord van de laatste autorisatie, of leeg als er nog geen was.
     std::optional<TerminalAntwoord> getLaatsteAntwoord() const;

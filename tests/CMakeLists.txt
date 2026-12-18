@@ -23,6 +23,7 @@ voeg_test_toe(TestGeldbeheer)
 voeg_test_toe(TestMuntbetaling)
 voeg_test_toe(TestBriefgeldbetaling)
 voeg_test_toe(TestContactlozeBetaling doubles/NepTerminal.h doubles/NepTerminal.cpp)
+voeg_test_toe(TestSimulatieTerminal)
 
 # Configuratie – ontwerp van een automaat (configurator)
 voeg_test_toe(TestVakOntwerp)
@@ -36,6 +37,15 @@ voeg_test_toe(TestAutomaatOntwerp
 # UI – notatie van bedragen
 voeg_test_toe(TestBedragweergave ../ui/Bedragweergave.h ../ui/Bedragweergave.cpp)
 target_include_directories(TestBedragweergave PRIVATE ${CMAKE_SOURCE_DIR}/ui)
+
+# Geluid
+voeg_test_toe(TestDeuntjes)
+target_link_libraries(TestDeuntjes PRIVATE audio)
+voeg_test_toe(TestBetalingGeluiden
+    doubles/NepGeluidSpeler.h doubles/NepGeluidSpeler.cpp
+    doubles/NepTerminal.h doubles/NepTerminal.cpp
+)
+target_link_libraries(TestBetalingGeluiden PRIVATE audio)
 
 # Team C – koffiebereiding en uitgiftevak
 voeg_test_toe(test_koffie_uitgiftevak
