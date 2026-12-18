@@ -10,3 +10,7 @@ Open `CMakeLists.txt` in Qt Creator, or from the command line:
 cmake -S . -B build -DCMAKE_PREFIX_PATH=<path-to-Qt>/6.x/<kit>
 cmake --build build
 ```
+
+## Planning & Epics
+
+Zie [docs/EPICS.md](docs/EPICS.md) voor de volledige takenlijst opgedeeld in Epics op basis van de use cases (`UC01`–`UC11`).
