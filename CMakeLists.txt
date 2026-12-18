@@ -17,9 +17,11 @@ qt_add_executable(vendingmachine
     interfaces/Betaling.h
     interfaces/Productuitgifte.h
     interfaces/AutomaatListener.h
+    ui/MachineView.h
+    ui/MachineView.cpp
 )
 
-target_include_directories(vendingmachine PRIVATE interfaces)
+target_include_directories(vendingmachine PRIVATE interfaces ui)
 target_link_libraries(vendingmachine PRIVATE Qt6::Widgets)
 
 include(GNUInstallDirs)
