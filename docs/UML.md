@@ -4,6 +4,8 @@ Dit overzicht toont de huidige klassenarchitectuur van het project. Het
 domein blijft los van Qt; de UI luistert naar domeinobjecten via observer-
 interfaces.
 
+![UML-klassendiagram van het vendingmachine-project](UML.svg)
+
 ## Overzicht van het klassendiagram
 
 ```mermaid
