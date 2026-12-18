@@ -14,8 +14,12 @@ qt_add_executable(vendingmachine
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    interfaces/Betaling.h
+    interfaces/Productuitgifte.h
+    interfaces/AutomaatListener.h
 )
 
+target_include_directories(vendingmachine PRIVATE interfaces)
 target_link_libraries(vendingmachine PRIVATE Qt6::Widgets)
 
 include(GNUInstallDirs)
