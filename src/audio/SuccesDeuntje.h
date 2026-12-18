@@ -4,16 +4,22 @@
 #include "Deuntje.h"
 
 // Audio – de betaling is gelukt: een eigen vrolijk popdeuntje (G-groot,
-// 140 BPM) met melodie, bas en drums, afgesloten met twee keer BAM BAM.
+// 140 BPM) met melodie, bas en drums, en na een stilte van 2 seconden
+// afgesloten met twee keer BAM BAM.
 class SuccesDeuntje final : public Deuntje
 {
 public:
+    static constexpr double bpm = 140.0;
+    static constexpr double achtsteSec = 60.0 / bpm / 2.0;
+    static constexpr double pauzeVoorBamBamSec = 2.0;
+
     SuccesDeuntje();
     std::string getNaam() const override;
 
+    // Starttijd van de eerste (0) of tweede (1) BAM, in seconden.
+    static double bamStartSec(int bam);
+
 private:
-    static constexpr double bpm = 140.0;
-    static constexpr double achtsteSec = 60.0 / bpm / 2.0;
 
     void voegMelodieToe();
     void voegBasToe();

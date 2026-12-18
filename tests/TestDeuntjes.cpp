@@ -30,6 +30,7 @@ private slots:
     // Karakter van de deuntjes
     void muntIsKortEnBiljetLanger();
     void succesDeuntjeEindigtMetBamBam();
+    void succesDeuntjeWachtTweeSecondenVoorBamBam();
     void genererenIsDeterministisch();
     void ongeldigeSampleRateGooit();
 
@@ -106,18 +107,32 @@ void TestDeuntjes::muntIsKortEnBiljetLanger()
 
 void TestDeuntjes::succesDeuntjeEindigtMetBamBam()
 {
-    // De BAM's (achtste 16 en 18 bij 140 BPM) zijn de luidste momenten.
+    // De BAM's zijn de luidste momenten.
     const SuccesDeuntje deuntje;
     const std::vector<float> samples = deuntje.genereer(sampleRate);
-    const double achtsteSec = 60.0 / 140.0 / 2.0;
     const auto sampleOp = [](double sec) { return static_cast<std::size_t>(sec * sampleRate); };
+    const double achtste = SuccesDeuntje::achtsteSec;
 
-    const float melodie = piek(samples, 0, sampleOp(15 * achtsteSec));
-    const float bam1 = piek(samples, sampleOp(16 * achtsteSec), sampleOp(16.5 * achtsteSec));
-    const float bam2 = piek(samples, sampleOp(18 * achtsteSec), sampleOp(18.5 * achtsteSec));
+    const float melodie = piek(samples, 0, sampleOp(15 * achtste));
+    const double bam1 = SuccesDeuntje::bamStartSec(0);
+    const double bam2 = SuccesDeuntje::bamStartSec(1);
 
-    QVERIFY(bam1 > melodie);
-    QVERIFY(bam2 > melodie);
+    QVERIFY(piek(samples, sampleOp(bam1), sampleOp(bam1 + achtste / 2)) > melodie);
+    QVERIFY(piek(samples, sampleOp(bam2), sampleOp(bam2 + achtste / 2)) > melodie);
+}
+
+void TestDeuntjes::succesDeuntjeWachtTweeSecondenVoorBamBam()
+{
+    const SuccesDeuntje deuntje;
+    const double eindeMelodie = 16 * SuccesDeuntje::achtsteSec; // na de laatste maat
+    const double bam1 = SuccesDeuntje::bamStartSec(0);
+
+    QVERIFY(std::abs(bam1 - eindeMelodie - 2.0) < 1e-9);
+
+    // Na het uitsterven van de laatste noot (0,5 s) is het stil tot de BAM.
+    const std::vector<float> samples = deuntje.genereer(sampleRate);
+    const auto sampleOp = [](double sec) { return static_cast<std::size_t>(sec * sampleRate); };
+    QVERIFY(piek(samples, sampleOp(eindeMelodie + 0.5), sampleOp(bam1)) < 0.02f);
 }
 
 void TestDeuntjes::genererenIsDeterministisch()

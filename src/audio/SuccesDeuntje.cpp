@@ -16,6 +16,14 @@ std::string SuccesDeuntje::getNaam() const
     return "Betaling gelukt";
 }
 
+double SuccesDeuntje::bamStartSec(int bam)
+{
+    // Direct na de melodie (achtste 16) zou de eerste BAM vallen; eerst de
+    // pauze, dan BAM, één tel later de tweede BAM.
+    constexpr int bamAchtsten[] = {16, 18};
+    return bamAchtsten[bam == 0 ? 0 : 1] * achtsteSec + pauzeVoorBamBamSec;
+}
+
 void SuccesDeuntje::voegMelodieToe()
 {
     struct Noot { int midi; int start; int lengte; };
@@ -63,10 +71,9 @@ void SuccesDeuntje::voegBamBamToe()
 {
     // BAM ... BAM: G-groot akkoord met kick + snare, de tweede met een hoge B erbij.
     constexpr int akkoord[] = {55, 67, 71, 74, 79};
-    constexpr int bamAchtsten[] = {16, 18};
 
     for (int bam = 0; bam < 2; ++bam) {
-        const double start = bamAchtsten[bam] * achtsteSec;
+        const double start = bamStartSec(bam);
         for (int noot : akkoord) {
             voegToe(start, std::make_unique<Toon>(Toon::frequentieVanMidi(noot), 0.6, 0.16,
                                                   Golfvorm::Blok, 4.0));
