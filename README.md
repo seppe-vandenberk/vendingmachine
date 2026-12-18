@@ -14,3 +14,4 @@ cmake --build build
 ## Planning & Epics
 
 Zie [docs/EPICS.md](docs/EPICS.md) voor de volledige takenlijst opgedeeld in Epics op basis van de use cases (`UC01`–`UC11`).
+Zie [docs/PRODUCTLEVERING.md](docs/PRODUCTLEVERING.md) voor het klassenontwerp, de UML-diagrammen en de 2-persoons taakverdeling voor Team C (Productlevering).
