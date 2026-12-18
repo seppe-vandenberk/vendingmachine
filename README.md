@@ -52,6 +52,8 @@ Krijg je bij het bouwen de fout
 Per aankoop gebruik je één betaalwijze. Op de achterkant (pijl naast de automaat) zie je de
 wisselgeldbuisjes en de kassa, en kan je de buisjes aanvullen en de kassa legen.
 Melk & suiker kan je enkel kiezen bij een koffieautomaat.
+Rechtsonder in de statusbalk zet je de achtergrondmuziek aan of uit en regel je met de slider
+de intensiteit (0–100 %).
 
 Nog niet klaar: het product verschijnt nog niet in het uitgiftevak.
 

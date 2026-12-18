@@ -36,7 +36,7 @@ private:
     void voegAutomaatToe(std::unique_ptr<AutomaatOntwerp> ontwerp);
     void toonInConfigurator(int tabIndex);
     void werkTabTitelBij(int tabIndex);
-    void maakMuziekschakelaar();
+    void maakMuziekbediening();
 
     std::unique_ptr<Ui::MainWindow> m_ui;
 
@@ -46,7 +46,7 @@ private:
     std::unique_ptr<BetalingGeluiden> m_betalingGeluiden;
     std::unique_ptr<SimulatieTerminal> m_terminal;
 
-    // Zachte achtergrondmuziek in een lus; aan/uit via de statusbalk.
+    // Zachte achtergrondmuziek in een lus; aan/uit en intensiteit via de statusbalk.
     std::unique_ptr<AchtergrondMuziek> m_muziek;
     std::unique_ptr<QtAchtergrondSpeler> m_muziekSpeler;
 

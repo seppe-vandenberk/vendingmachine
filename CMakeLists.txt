@@ -146,6 +146,8 @@ qt_add_executable(vendingmachine
     ui/ConfiguratorPanel.cpp
     ui/BetaalController.h
     ui/BetaalController.cpp
+    ui/MuziekBediening.h
+    ui/MuziekBediening.cpp
 )
 
 target_include_directories(vendingmachine PRIVATE interfaces src/domain ui)

@@ -28,6 +28,8 @@ public:
     void start(const Deuntje &deuntje) override;
     void stop() override;
     bool isBezig() const override;
+    void zetVolume(double volume) override;
+    double getVolume() const override;
 
 private:
     static constexpr int sampleRate = 44100;
@@ -39,6 +41,7 @@ private:
     std::unique_ptr<QAudioSink> m_uitgang;
     QBuffer m_buffer;
     QByteArray m_data;
+    double m_volume;
     bool m_bezig = false;
 };
 

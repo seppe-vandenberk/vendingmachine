@@ -8,11 +8,11 @@
 #include "BetalingGeluiden.h"
 #include "ConfiguratorPanel.h"
 #include "MachineView.h"
+#include "MuziekBediening.h"
 #include "QtGeluidSpeler.h"
 #include "SimulatieTerminal.h"
 #include "Voorbeeldontwerpen.h"
 
-#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QTabWidget>
@@ -46,20 +46,14 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::toonInConfigurator);
     toonInConfigurator(m_tabs->currentIndex());
 
-    maakMuziekschakelaar();
+    maakMuziekbediening();
 }
 
-void MainWindow::maakMuziekschakelaar()
+void MainWindow::maakMuziekbediening()
 {
-    auto *schakelaar = new QCheckBox(tr("Achtergrondmuziek"), this);
-    connect(schakelaar, &QCheckBox::toggled, this, [this](bool aan) {
-        if (aan)
-            m_muziekSpeler->start(*m_muziek);
-        else
-            m_muziekSpeler->stop();
-    });
-    statusBar()->addPermanentWidget(schakelaar);
-    schakelaar->setChecked(true); // start meteen, heel zachtjes
+    auto *bediening = new MuziekBediening(*m_muziekSpeler, *m_muziek, this);
+    statusBar()->addPermanentWidget(bediening);
+    bediening->zetAan(true); // start meteen, heel zachtjes
 }
 
 MainWindow::~MainWindow()

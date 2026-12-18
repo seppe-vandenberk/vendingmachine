@@ -12,6 +12,7 @@
 
 QtAchtergrondSpeler::QtAchtergrondSpeler(double volume, QObject *parent)
     : QObject(parent)
+    , m_volume(volume)
 {
     if (volume < 0 || volume > 1) {
         throw std::invalid_argument("QtAchtergrondSpeler: volume moet tussen 0 en 1 liggen");
@@ -58,6 +59,20 @@ void QtAchtergrondSpeler::stop()
 bool QtAchtergrondSpeler::isBezig() const
 {
     return m_bezig;
+}
+
+void QtAchtergrondSpeler::zetVolume(double volume)
+{
+    if (volume < 0 || volume > 1) {
+        throw std::invalid_argument("QtAchtergrondSpeler: volume moet tussen 0 en 1 liggen");
+    }
+    m_volume = volume;
+    m_uitgang->setVolume(volume);
+}
+
+double QtAchtergrondSpeler::getVolume() const
+{
+    return m_volume;
 }
 
 void QtAchtergrondSpeler::speelVanafBegin()

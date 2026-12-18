@@ -63,6 +63,15 @@ target_link_libraries(TestBetaalController PRIVATE audio Qt6::Widgets)
 target_include_directories(TestBetaalController PRIVATE ${CMAKE_SOURCE_DIR}/ui)
 set_tests_properties(TestBetaalController PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# UI – vinkje en intensiteitsslider van de achtergrondmuziek
+voeg_test_toe(TestMuziekBediening
+    doubles/NepAchtergrondSpeler.h doubles/NepAchtergrondSpeler.cpp
+    ../ui/MuziekBediening.h ../ui/MuziekBediening.cpp
+)
+target_link_libraries(TestMuziekBediening PRIVATE audio Qt6::Widgets)
+target_include_directories(TestMuziekBediening PRIVATE ${CMAKE_SOURCE_DIR}/ui)
+set_tests_properties(TestMuziekBediening PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Team C – productlevering & uitgiftevak
 voeg_test_toe(TestSpiraalUitgifte
     doubles/TelLeveringListener.h
