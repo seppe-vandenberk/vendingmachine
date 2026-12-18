@@ -1,8 +1,10 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 
+#include "AchtergrondMuziek.h"
 #include "AutomaatOntwerp.h"
 #include "BetaalController.h"
+#include "QtAchtergrondSpeler.h"
 #include "BetalingGeluiden.h"
 #include "ConfiguratorPanel.h"
 #include "MachineView.h"
@@ -10,7 +12,9 @@
 #include "SimulatieTerminal.h"
 #include "Voorbeeldontwerpen.h"
 
+#include <QCheckBox>
 #include <QHBoxLayout>
+#include <QStatusBar>
 #include <QTabWidget>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -19,6 +23,8 @@ MainWindow::MainWindow(QWidget *parent)
     , m_geluidSpeler(std::make_unique<QtGeluidSpeler>())
     , m_betalingGeluiden(std::make_unique<BetalingGeluiden>(*m_geluidSpeler))
     , m_terminal(std::make_unique<SimulatieTerminal>())
+    , m_muziek(std::make_unique<AchtergrondMuziek>())
+    , m_muziekSpeler(std::make_unique<QtAchtergrondSpeler>())
 {
     m_ui->setupUi(this);
     setWindowTitle(tr("Vending machine – configurator"));
@@ -39,6 +45,21 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::toonInConfigurator);
     toonInConfigurator(m_tabs->currentIndex());
+
+    maakMuziekschakelaar();
+}
+
+void MainWindow::maakMuziekschakelaar()
+{
+    auto *schakelaar = new QCheckBox(tr("Achtergrondmuziek"), this);
+    connect(schakelaar, &QCheckBox::toggled, this, [this](bool aan) {
+        if (aan)
+            m_muziekSpeler->start(*m_muziek);
+        else
+            m_muziekSpeler->stop();
+    });
+    statusBar()->addPermanentWidget(schakelaar);
+    schakelaar->setChecked(true); // start meteen, heel zachtjes
 }
 
 MainWindow::~MainWindow()

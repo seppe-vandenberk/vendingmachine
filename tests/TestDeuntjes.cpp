@@ -1,3 +1,4 @@
+#include "AchtergrondMuziek.h"
 #include "AkkoordDeuntje.h"
 #include "BiljetDeuntje.h"
 #include "MuntDeuntje.h"
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <stdexcept>
 
 // Unit tests voor de deuntjes en hun bouwstenen (Toon, Deuntje).
@@ -26,6 +28,12 @@ private slots:
     void biljetDeuntjeIsGeldig();
     void akkoordDeuntjeIsGeldig();
     void succesDeuntjeIsGeldig();
+    void achtergrondMuziekIsGeldig();
+
+    // Achtergrondmuziek
+    void achtergrondMuziekPastInEenLoop();
+    void achtergrondMuziekLooptNaadloos();
+    void achtergrondMuziekIsRustig();
 
     // Karakter van de deuntjes
     void muntIsKortEnBiljetLanger();
@@ -95,6 +103,36 @@ void TestDeuntjes::akkoordDeuntjeIsGeldig()
 void TestDeuntjes::succesDeuntjeIsGeldig()
 {
     controleerGeldigeAudio(SuccesDeuntje());
+}
+
+void TestDeuntjes::achtergrondMuziekIsGeldig()
+{
+    controleerGeldigeAudio(AchtergrondMuziek());
+}
+
+void TestDeuntjes::achtergrondMuziekPastInEenLoop()
+{
+    const AchtergrondMuziek muziek;
+    QVERIFY(muziek.getDuurSec() <= AchtergrondMuziek::loopSec);
+    QVERIFY(muziek.getDuurSec() > AchtergrondMuziek::loopSec - 0.5); // geen lange stilte
+}
+
+void TestDeuntjes::achtergrondMuziekLooptNaadloos()
+{
+    // Op de naad (eerste en laatste milliseconde) bijna stil: bij het
+    // herhalen springt de golf niet, dus geen klik.
+    const std::vector<float> samples = AchtergrondMuziek().genereer(sampleRate);
+    const std::size_t eenMs = sampleRate / 1000;
+    QVERIFY(piek(samples, 0, eenMs) < 0.02f);
+    QVERIFY(piek(samples, samples.size() - eenMs, samples.size()) < 0.02f);
+}
+
+void TestDeuntjes::achtergrondMuziekIsRustig()
+{
+    // Geen drums of harde pieken: rustiger dan het succesdeuntje.
+    const float muziek = piek(AchtergrondMuziek().genereer(sampleRate), 0, SIZE_MAX);
+    const float succes = piek(SuccesDeuntje().genereer(sampleRate), 0, SIZE_MAX);
+    QVERIFY(muziek < succes);
 }
 
 void TestDeuntjes::muntIsKortEnBiljetLanger()

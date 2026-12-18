@@ -32,7 +32,7 @@ Krijg je bij het bouwen de fout
    | Run-target | Wat het is |
    |---|---|
    | `vendingmachine` | de volledige app: configurator + automaten |
-   | `geluiddemo` | klein venster om de betaalgeluiden uit te proberen (munt, biljet, contactloos) |
+   | `geluiddemo` | klein venster om de betaalgeluiden uit te proberen (enkel met `BOUW_DEMO=ON`, zie hieronder) |
 
 4. Druk op **Run** (groene pijl of `Ctrl+R`).
 
@@ -55,12 +55,26 @@ Melk & suiker kan je enkel kiezen bij een koffieautomaat.
 
 Nog niet klaar: het product verschijnt nog niet in het uitgiftevak.
 
+## Wat wordt er gebouwd?
+
+Standaard bouwt het project **enkel de app** (`vendingmachine`), zodat bouwen snel gaat.
+De tests en de geluiddemo zet je aan met een CMake-optie:
+
+| Optie | Standaard | Bouwt ook |
+|---|---|---|
+| `BOUW_TESTS` | `OFF` | alle unit tests (Qt Test) |
+| `BOUW_DEMO` | `OFF` | `geluiddemo` |
+
+**In Qt Creator:** *Projects* (links) → *Build* → *CMake* → zoek `BOUW_TESTS` of `BOUW_DEMO`,
+vink aan en klik **Run CMake**. Uitzetten gaat op dezelfde manier.
+
 ## Tests
 
 Alle tests gebruiken **Qt Test** en staan in [`tests/`](tests/): één testprogramma per klasse.
+Zet eerst `BOUW_TESTS` aan (zie hierboven).
 
 - **Qt Creator:** *Tools → Tests → Run All Tests* (resultaten in het paneel *Test Results*).
-- **Commandolijn:** zie hieronder, en daarna `ctest --test-dir build --output-on-failure`.
+- **Commandolijn:** bouw met `-DBOUW_TESTS=ON` (zie hieronder), daarna `ctest --test-dir build --output-on-failure`.
 
 ## Bouwen via de commandolijn (Windows)
 
@@ -68,10 +82,14 @@ Zet eerst de tools van Qt in het `PATH` (pas `6.12.0` aan naar jouw versie):
 
 ```powershell
 $env:PATH = "C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;C:\Qt\6.12.0\mingw_64\bin;" + $env:PATH
-cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=C:\Qt\6.12.0\mingw_64
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=C:\Qt\6.12.0\mingw_64   # enkel de app
+cmake --build build
+.\build\vendingmachine.exe                    # de app
+
+# Met tests (en demo):
+cmake -S . -B build -DBOUW_TESTS=ON -DBOUW_DEMO=ON
 cmake --build build
 ctest --test-dir build --output-on-failure   # alle tests
-.\build\vendingmachine.exe                    # de app
 ```
 
 ## Mappen

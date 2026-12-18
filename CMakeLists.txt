@@ -4,7 +4,13 @@ project(vendingmachine VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Test)
+# Standaard wordt enkel de app (vendingmachine) gebouwd. Zet deze opties aan
+# om ook de tests of de geluiddemo te bouwen: in Qt Creator via
+# Projects → Build → CMake, of met -DBOUW_TESTS=ON / -DBOUW_DEMO=ON.
+option(BOUW_TESTS "Bouw ook de unit tests (Qt Test)" OFF)
+option(BOUW_DEMO "Bouw ook de geluiddemo" OFF)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia)
 
 qt_standard_project_setup()
 
@@ -85,6 +91,9 @@ add_library(audio STATIC
     src/audio/AkkoordDeuntje.cpp
     src/audio/SuccesDeuntje.h
     src/audio/SuccesDeuntje.cpp
+    src/audio/AchtergrondMuziek.h
+    src/audio/AchtergrondMuziek.cpp
+    src/audio/AchtergrondSpeler.h
     src/audio/GeluidSpeler.h
     src/audio/BetalingGeluiden.h
     src/audio/BetalingGeluiden.cpp
@@ -96,17 +105,21 @@ target_link_libraries(audio PUBLIC domain)
 add_library(audio_qt STATIC
     src/audio/QtGeluidSpeler.h
     src/audio/QtGeluidSpeler.cpp
+    src/audio/QtAchtergrondSpeler.h
+    src/audio/QtAchtergrondSpeler.cpp
 )
 target_link_libraries(audio_qt PUBLIC audio Qt6::Multimedia)
 
 # --- Demo: betaalgeluiden uitproberen (Qt Creator: kies run-target "geluiddemo") ---
-qt_add_executable(geluiddemo
-    WIN32 MACOSX_BUNDLE
-    demo/main.cpp
-    demo/GeluidDemoVenster.h
-    demo/GeluidDemoVenster.cpp
-)
-target_link_libraries(geluiddemo PRIVATE audio_qt Qt6::Widgets)
+if(BOUW_DEMO)
+    qt_add_executable(geluiddemo
+        WIN32 MACOSX_BUNDLE
+        demo/main.cpp
+        demo/GeluidDemoVenster.h
+        demo/GeluidDemoVenster.cpp
+    )
+    target_link_libraries(geluiddemo PRIVATE audio_qt Qt6::Widgets)
+endif()
 
 # --- Qt-applicatie ---
 qt_add_executable(vendingmachine
@@ -138,9 +151,11 @@ qt_add_executable(vendingmachine
 target_include_directories(vendingmachine PRIVATE interfaces src/domain ui)
 target_link_libraries(vendingmachine PRIVATE domain audio_qt Qt6::Widgets)
 
-# --- Unit tests (Qt Test) ---
-enable_testing()
-add_subdirectory(tests)
+# --- Unit tests (Qt Test), enkel met BOUW_TESTS=ON ---
+if(BOUW_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS vendingmachine

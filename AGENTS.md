@@ -85,6 +85,7 @@ Geen if/else- of switch-ketens op een "type"-veld: dat is een teken dat er een p
   - testnamen beschrijven het gedrag (`annulerenGeeftExactDezelfdeMunten`) en vermelden de use case in een commentaar.
 - Afhankelijkheden van buitenaf (terminal, hardware, …) vervang je door een **test double** die de interface implementeert, in `tests/doubles/` (bijv. `NepTerminal`). Zet nooit testcode in de domeinklassen.
 - Nieuwe test registreren: `voeg_test_toe(TestKlasse)` in `tests/CMakeLists.txt`.
+- Tests worden enkel gebouwd met de CMake-optie **`BOUW_TESTS=ON`** (standaard `OFF`, zodat een gewone build alleen de app maakt). Agents configureren dus met `-DBOUW_TESTS=ON`, best in een eigen build-map (niet die van Qt Creator).
 - Uitvoeren: Qt Creator → *Tools → Tests → Run All Tests*, of `ctest` in de build-map. Alle tests moeten slagen vóór je commit.
 
 ## 4. Interfaces zijn een contract

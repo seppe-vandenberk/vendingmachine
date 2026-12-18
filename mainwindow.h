@@ -6,8 +6,10 @@
 #include <memory>
 #include <vector>
 
+class AchtergrondMuziek;
 class AutomaatOntwerp;
 class BetalingGeluiden;
+class QtAchtergrondSpeler;
 class ConfiguratorPanel;
 class QtGeluidSpeler;
 class SimulatieTerminal;
@@ -34,6 +36,7 @@ private:
     void voegAutomaatToe(std::unique_ptr<AutomaatOntwerp> ontwerp);
     void toonInConfigurator(int tabIndex);
     void werkTabTitelBij(int tabIndex);
+    void maakMuziekschakelaar();
 
     std::unique_ptr<Ui::MainWindow> m_ui;
 
@@ -42,6 +45,10 @@ private:
     std::unique_ptr<QtGeluidSpeler> m_geluidSpeler;
     std::unique_ptr<BetalingGeluiden> m_betalingGeluiden;
     std::unique_ptr<SimulatieTerminal> m_terminal;
+
+    // Zachte achtergrondmuziek in een lus; aan/uit via de statusbalk.
+    std::unique_ptr<AchtergrondMuziek> m_muziek;
+    std::unique_ptr<QtAchtergrondSpeler> m_muziekSpeler;
 
     std::vector<std::unique_ptr<AutomaatOntwerp>> m_ontwerpen;
     std::vector<MachineView *> m_views; // niet-eigenaar: Qt ruimt de widgets op
