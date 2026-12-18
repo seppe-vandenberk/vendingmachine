@@ -17,9 +17,16 @@ qt_add_executable(vendingmachine
     interfaces/Betaling.h
     interfaces/Productuitgifte.h
     interfaces/AutomaatListener.h
+    src/domain/Munt.h
+    src/domain/Wisselgeld.h
+    src/domain/Wisselgeld.cpp
+    src/domain/Geldbeheer.h
+    src/domain/Geldbeheer.cpp
+    src/domain/Muntbetaling.h
+    src/domain/Muntbetaling.cpp
 )
 
-target_include_directories(vendingmachine PRIVATE interfaces)
+target_include_directories(vendingmachine PRIVATE interfaces src/domain)
 target_link_libraries(vendingmachine PRIVATE Qt6::Widgets)
 
 include(GNUInstallDirs)
