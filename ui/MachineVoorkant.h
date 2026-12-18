@@ -12,6 +12,7 @@ class Keypad;
 class QHBoxLayout;
 class QGridLayout;
 class QLabel;
+class QFrame;
 class QToolButton;
 class VakKnop;
 
@@ -66,6 +67,7 @@ private:
     QLabel *m_titel = nullptr;
     QLabel *m_display = nullptr;
     QLabel *m_uitgifte = nullptr;
+    QWidget *m_geselecteerdVak = nullptr;
     Keypad *m_keypad = nullptr;
 };
 

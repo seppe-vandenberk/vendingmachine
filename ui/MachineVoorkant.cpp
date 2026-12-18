@@ -8,6 +8,10 @@
 #include "VakKnop.h"
 
 #include <QGridLayout>
+#include <QParallelAnimationGroup>
+#include <QPropertyAnimation>
+#include <QSequentialAnimationGroup>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -242,7 +246,90 @@ void MachineVoorkant::toonMelding(const QString &tekst)
 
 void MachineVoorkant::toonInUitgiftevak(const QString &tekst)
 {
-    m_uitgifte->setText(tekst.isEmpty() ? tr("UITGIFTE") : tekst);
+    if (tekst.isEmpty()) {
+        m_uitgifte->setText(tr("UITGIFTE"));
+        return;
+    }
+
+    // Het product wordt als visueel object van het gekozen vak naar het
+    // uitgifteluik verplaatst. De twee animaties vormen samen het liftplatform.
+    m_uitgifte->setText(tr("PRODUCT ONDERWEG…"));
+
+    const QSize productFormaat(48, 30);
+    const QSize platformFormaat(64, 8);
+    const QPoint startPunt = m_geselecteerdVak
+        ? m_geselecteerdVak->mapTo(this, m_geselecteerdVak->rect().center())
+        : m_uitgifte->mapTo(this, m_uitgifte->rect().center());
+    const QPoint eindPunt = m_uitgifte->mapTo(this, m_uitgifte->rect().center());
+
+    auto *product = new QLabel(tekst, this);
+    product->setAlignment(Qt::AlignCenter);
+    product->setWordWrap(true);
+    product->setStyleSheet(QStringLiteral(
+        "QLabel { background: #e8f3ff; color: #17212b; border: 2px solid #6da6d8;"
+        " border-radius: 7px; font-weight: 800; padding: 2px; }"));
+    product->setGeometry(QRect(startPunt - QPoint(productFormaat.width()/2,
+                                                  productFormaat.height()/2),
+                               productFormaat));
+    product->show();
+    product->raise();
+
+    auto *platform = new QFrame(this);
+    platform->setStyleSheet(QStringLiteral(
+        "QFrame { background: #8b969f; border: 2px solid #d5dce2; border-radius: 3px; }"));
+    platform->setGeometry(QRect(startPunt - QPoint(platformFormaat.width()/2, -8),
+                                platformFormaat));
+    platform->show();
+    platform->raise();
+    product->raise();
+
+    const QPoint tussenPunt(eindPunt.x(),
+                            qMax(startPunt.y(), eindPunt.y()) - 18);
+    const QPoint productStart = product->pos();
+    const QPoint platformStart = platform->pos();
+    const QPoint productTussen = tussenPunt - QPoint(productFormaat.width()/2,
+                                                       productFormaat.height()/2);
+    const QPoint platformTussen = tussenPunt - QPoint(platformFormaat.width()/2, -8);
+    const QPoint productEind = eindPunt - QPoint(productFormaat.width()/2,
+                                                  productFormaat.height()/2);
+    const QPoint platformEind = eindPunt - QPoint(platformFormaat.width()/2, -8);
+
+    auto *beweging = new QSequentialAnimationGroup(this);
+    auto *daalFase = new QParallelAnimationGroup(beweging);
+    auto *productDaal = new QPropertyAnimation(product, "pos", daalFase);
+    productDaal->setDuration(420);
+    productDaal->setStartValue(productStart);
+    productDaal->setEndValue(productTussen);
+    auto *platformDaal = new QPropertyAnimation(platform, "pos", daalFase);
+    platformDaal->setDuration(420);
+    platformDaal->setStartValue(platformStart);
+    platformDaal->setEndValue(platformTussen);
+    daalFase->addAnimation(productDaal);
+    daalFase->addAnimation(platformDaal);
+
+    auto *naarLuikFase = new QParallelAnimationGroup(beweging);
+    auto *productNaarLuik = new QPropertyAnimation(product, "pos", naarLuikFase);
+    productNaarLuik->setDuration(520);
+    productNaarLuik->setStartValue(productTussen);
+    productNaarLuik->setEndValue(productEind);
+    auto *platformNaarLuik = new QPropertyAnimation(platform, "pos", naarLuikFase);
+    platformNaarLuik->setDuration(520);
+    platformNaarLuik->setStartValue(platformTussen);
+    platformNaarLuik->setEndValue(platformEind);
+    naarLuikFase->addAnimation(productNaarLuik);
+    naarLuikFase->addAnimation(platformNaarLuik);
+
+    beweging->addAnimation(daalFase);
+    beweging->addAnimation(naarLuikFase);
+    connect(beweging, &QSequentialAnimationGroup::finished, this,
+            [this, product, platform, beweging, tekst] {
+        product->deleteLater();
+        platform->deleteLater();
+        beweging->deleteLater();
+        m_uitgifte->setText(tekst);
+        m_geselecteerdVak = nullptr;
+    });
+    beweging->start();
 }
 
 // ---------------------------------------------------------------------------
@@ -251,6 +338,7 @@ void MachineVoorkant::toonInUitgiftevak(const QString &tekst)
 
 void MachineVoorkant::kiesVak(const QString &code)
 {
+    m_geselecteerdVak = m_vakKnoppen.value(code, nullptr);
     const VakOntwerp &vak = m_ontwerp.getVak(code.toStdString());
     const QString product = QString::fromStdString(vak.getProductNaam());
 
