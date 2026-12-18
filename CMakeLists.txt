@@ -136,6 +136,14 @@ qt_add_executable(vendingmachine
     ui/Keypad.cpp
     ui/VakKnop.h
     ui/VakKnop.cpp
+
+    # Pixel-art: productsprites en het animeerbare uitgiftevak
+    ui/pixelart/Pixelsprite.h
+    ui/pixelart/Pixelsprite.cpp
+    ui/Productsprites.h
+    ui/Productsprites.cpp
+    ui/UitgifteAnimatie.h
+    ui/UitgifteAnimatie.cpp
     ui/MachineVoorkant.h
     ui/MachineVoorkant.cpp
     ui/MachineAchterkant.h
@@ -150,7 +158,7 @@ qt_add_executable(vendingmachine
     ui/MuziekBediening.cpp
 )
 
-target_include_directories(vendingmachine PRIVATE interfaces src/domain ui)
+target_include_directories(vendingmachine PRIVATE interfaces src/domain src/configuratie ui ui/pixelart)
 target_link_libraries(vendingmachine PRIVATE domain audio_qt Qt6::Widgets)
 
 # --- Unit tests (Qt Test), enkel met BOUW_TESTS=ON ---

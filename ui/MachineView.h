@@ -37,6 +37,7 @@ public:
     // Doorgegeven aan de voorkant / achterkant.
     void toonMelding(const QString &tekst);
     void toonInUitgiftevak(const QString &tekst);
+    void toonLevering(const QString &vakCode); // UC03: product in het vak animeren
     void toonGeldbeheer(const Geldbeheer &geldbeheer);
     void voegLogToe(const QString &regel);
 

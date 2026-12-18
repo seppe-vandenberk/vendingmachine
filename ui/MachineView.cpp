@@ -80,6 +80,11 @@ void MachineView::toonGeldbeheer(const Geldbeheer &geldbeheer)
     m_achterkant->toonGeldbeheer(geldbeheer);
 }
 
+void MachineView::toonLevering(const QString &vakCode)
+{
+    m_voorkant->toonLevering(vakCode);
+}
+
 void MachineView::voegLogToe(const QString &regel)
 {
     m_achterkant->voegLogToe(regel);

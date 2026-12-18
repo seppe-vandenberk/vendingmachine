@@ -1,8 +1,11 @@
 #include "VakKnop.h"
 
 #include "Bedragweergave.h"
+#include "Productsprites.h"
 #include "VakOntwerp.h"
 
+#include <QIcon>
+#include <QPixmap>
 #include <QResizeEvent>
 #include <QStyle>
 
@@ -20,6 +23,8 @@ VakKnop::VakKnop(const QString &code, QWidget *parent)
     // in te geven, niet door op het vak te klikken.
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setFocusPolicy(Qt::NoFocus);
+    setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    setIconSize(QSize(kIconGrootte, kIconGrootte));
     schrijfTekst();
 }
 
@@ -37,6 +42,17 @@ void VakKnop::toon(const VakOntwerp &vak)
                          .arg(m_product, QString::number(vak.getVoorraad()),
                               QString::number(vak.getCapaciteit()))
                    : tr("Vak %1 is leeg").arg(m_code));
+
+    // Pixel-art van het product als icoon; leeg vak: geen icoon.
+    if (vak.heeftProduct()) {
+        const QImage beeld = Productsprites::voorProduct(vak.getProductNaam())
+                                 .afbeelding()
+                                 .scaled(QSize(kIconGrootte, kIconGrootte), Qt::KeepAspectRatio,
+                                         Qt::FastTransformation);
+        setIcon(QIcon(QPixmap::fromImage(beeld)));
+    } else {
+        setIcon(QIcon());
+    }
 
     // Stylesheet-selector [leeg="true"]: opnieuw toepassen na een wijziging.
     const bool leeg = !vak.heeftProduct() || vak.isUitverkocht();

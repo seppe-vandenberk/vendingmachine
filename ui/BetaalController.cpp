@@ -196,6 +196,7 @@ void BetaalController::rondAf(AbstracteBetaling &betaling, const QString &betaal
                            ? tr("%1\nBetaald!\nWisselgeld: %2").arg(keuze, Bedragweergave::alsTekst(wisselgeldCent))
                            : tr("%1\nBetaald!\nBedankt!").arg(keuze));
     m_view.voegLogToe(tr("Verkocht: %1 voor %2 (%3)").arg(keuze, prijs, betaalwijze));
+    m_view.toonLevering(m_gekozenVak); // product valt in het uitgiftevak
     m_gekozenVak.clear();
     toonGeld();
 }

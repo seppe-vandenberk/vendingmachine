@@ -25,7 +25,8 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
 private:
-    static constexpr int kMarge = 10; // padding en rand van de knop
+    static constexpr int kMarge = 10;       // padding en rand van de knop
+    static constexpr int kIconGrootte = 24; // pixel-art van het product
 
     void schrijfTekst();
 
