@@ -1,54 +1,46 @@
 #ifndef MACHINEVIEW_H
 #define MACHINEVIEW_H
 
-#include <QColor>
-#include <QMap>
 #include <QString>
 #include <QWidget>
 
+#include <cstdint>
+
 #include "AutomaatListener.h"
 
-class QLabel;
-class QListWidget;
+class AutomaatOntwerp;
+class Geldbeheer;
+class MachineAchterkant;
+class MachineVoorkant;
 class QStackedWidget;
-class QTableWidget;
 class QToolButton;
 
-// Instellingen die één automaattype onderscheidt van een ander.
-// Hetzelfde template wordt gebruikt voor snoep-, drank- en koffieautomaat.
-struct MachineConfig
-{
-    QString naam;              // bv. "Snoepautomaat"
-    QColor kleur;              // hoofdkleur van de behuizing
-    int rijen = 4;             // vakken: rijen A, B, C, ...
-    int kolommen = 4;          // vakken: kolommen 1, 2, 3, ...
-    bool supplementen = false; // koffie: melk & suiker (UC07)
-};
-
-// Visueel template van een automaat.
-//  - Voorkant (klant): vitrine met vakken, display, keypad, betaalzone, uitgiftevak.
-//  - Achterkant (beheer): voorraad & prijzen, geldbeheer, foutcodes.
-// De pijl aan de zijkant draait de automaat om.
+// UI – één automaat, centraal in beeld, met een pijl aan de zijkant om hem
+// om te draaien: voorkant (klant) ↔ achterkant (beheerder).
 //
-// De view bevat geen domeinlogica: ze toont wat het domein haar geeft
-// (setVak, setBuisje, ...) en meldt acties van de gebruiker via signals.
+// Observer: luistert als AutomaatListener naar het AutomaatOntwerp (FR6).
+// Na elke wijziging tekenen beide kanten opnieuw; verandert de structuur
+// (vakken, betaalwijzen, koffie-opties), dan komt er een nieuwe voorkant.
+// De signals van beide kanten worden doorgegeven, zodat wie koppelt niet
+// hoeft te weten welke voorkant er op dat moment getoond wordt.
 class MachineView : public QWidget, public AutomaatListener
 {
     Q_OBJECT
 
 public:
-    explicit MachineView(const MachineConfig &config, QWidget *parent = nullptr);
+    // Het ontwerp moet langer leven dan deze view.
+    explicit MachineView(AutomaatOntwerp &ontwerp, QWidget *parent = nullptr);
+    ~MachineView() override;
 
-    // --- Gegevens tonen (aangeroepen vanuit het domein) ---
-    void setVak(const QString &code, const QString &product, int prijsCent,
-                int voorraad, int capaciteit);
-    void setDisplay(const QString &tekst);
-    void setUitgifte(const QString &tekst);
-    void setBuisje(int coupureCent, int aantal);
-    void setKassa(int totaalCent);
+    AutomaatOntwerp &getOntwerp() const;
+
+    // Doorgegeven aan de voorkant / achterkant.
+    void toonMelding(const QString &tekst);
+    void toonInUitgiftevak(const QString &tekst);
+    void toonGeldbeheer(const Geldbeheer &geldbeheer);
     void voegLogToe(const QString &regel);
 
-    // AutomaatListener (FR6): domein is gewijzigd -> opnieuw tekenen.
+    // AutomaatListener (FR6)
     void automaatGewijzigd() override;
 
 public slots:
@@ -56,54 +48,34 @@ public slots:
     void toonAchterkant();
 
 signals:
-    // Voorkant (klant)
-    void vakGekozen(const QString &code);                    // UC01
-    void supplementenGewijzigd(int melk, int suiker);        // UC07
-    void contactloosGevraagd();                              // UC02
-    void annuleerGevraagd();                                 // UC05
-    void productUitgenomen();                                // UC03
+    void ontwerpGewijzigd();
 
-    // Achterkant (beheer)
-    void bijvullenGevraagd(const QString &code);             // UC08
-    void prijsGewijzigd(const QString &code, int prijsCent); // UC09
-    void buisjesAanvullenGevraagd();                         // UC10
-    void kassaLegenGevraagd();                               // UC10
-    void logHerladenGevraagd();                              // UC11
+    // Voorkant (klant)
+    void vakGekozen(const QString &code);             // UC01
+    void supplementenGewijzigd(int melk, int suiker); // UC07
+    void contactloosGevraagd();                       // UC02
+    void annuleerGevraagd();                          // UC05
+    void productUitgenomen();                         // UC03
+
+    // Achterkant (beheerder)
+    void buisjesAanvullenGevraagd(); // UC10
+    void kassaLegenGevraagd();       // UC10
+    void logHerladenGevraagd();      // UC11
 
 private:
-    struct VakInfo
-    {
-        QString product;
-        int prijsCent = 0;
-        int voorraad = 0;
-        int capaciteit = 0;
-        QToolButton *knop = nullptr;
-        int tabelRij = -1;
-    };
-
-    QWidget *maakVoorkant();
-    QWidget *maakAchterkant();
-    QToolButton *maakPijl(const QString &symbool, const QString &tip);
+    void maakNieuweVoorkant();
+    QString structuur() const;
+    QToolButton *maakPijl(const QString &symbool, const QString &uitleg);
     void pasStijlToe();
 
-    void drukToets(const QString &toets);
-    void kiesVak(const QString &code);
-    void werkVakBij(const QString &code);
-    void prijsCelGewijzigd(int rij, int kolom);
-
-    MachineConfig m_config;
-    QMap<QString, VakInfo> m_vakken;
-    QString m_invoer;
-
-    QStackedWidget *m_stack = nullptr;
-    QToolButton *m_pijlAchter = nullptr;
-    QToolButton *m_pijlTerug = nullptr;
-    QLabel *m_display = nullptr;
-    QLabel *m_uitgifte = nullptr;
-    QTableWidget *m_voorraadTabel = nullptr;
-    QTableWidget *m_geldTabel = nullptr;
-    QLabel *m_kassaLabel = nullptr;
-    QListWidget *m_log = nullptr;
+    AutomaatOntwerp &m_ontwerp;
+    QStackedWidget *m_stapel = nullptr;
+    MachineVoorkant *m_voorkant = nullptr;
+    MachineAchterkant *m_achterkant = nullptr;
+    QToolButton *m_pijlNaarAchter = nullptr;
+    QToolButton *m_pijlNaarVoor = nullptr;
+    QString m_structuur;        // structuur waarmee de huidige voorkant gebouwd is
+    std::uint32_t m_kleur = 0;  // kleur waarmee de stijl berekend is
 };
 
 #endif // MACHINEVIEW_H

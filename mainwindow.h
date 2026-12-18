@@ -3,21 +3,40 @@
 
 #include <QMainWindow>
 
+#include <memory>
+#include <vector>
+
+class AutomaatOntwerp;
+class ConfiguratorPanel;
+class MachineView;
+class QTabWidget;
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
 }
 QT_END_NAMESPACE
 
+// UI – hoofdvenster: links de configurator, rechts de automaten in tabbladen.
+// Eigenaar van de automaatontwerpen; de widgets tonen en wijzigen ze enkel.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
-    ~MainWindow();
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
 private:
-    Ui::MainWindow *ui;
+    void voegAutomaatToe(std::unique_ptr<AutomaatOntwerp> ontwerp);
+    void toonInConfigurator(int tabIndex);
+    void werkTabTitelBij(int tabIndex);
+
+    std::unique_ptr<Ui::MainWindow> m_ui;
+    std::vector<std::unique_ptr<AutomaatOntwerp>> m_ontwerpen;
+    std::vector<MachineView *> m_views; // niet-eigenaar: Qt ruimt de widgets op
+    ConfiguratorPanel *m_configurator = nullptr;
+    QTabWidget *m_tabs = nullptr;
 };
+
 #endif // MAINWINDOW_H

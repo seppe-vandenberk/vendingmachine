@@ -24,11 +24,31 @@ qt_add_executable(vendingmachine
     src/domain/Geldbeheer.cpp
     src/domain/Muntbetaling.h
     src/domain/Muntbetaling.cpp
+    src/configuratie/Betaalwijze.h
+    src/configuratie/Leveringssysteem.h
+    src/configuratie/VakOntwerp.h
+    src/configuratie/VakOntwerp.cpp
+    src/configuratie/AutomaatOntwerp.h
+    src/configuratie/AutomaatOntwerp.cpp
+    src/configuratie/Voorbeeldontwerpen.h
+    src/configuratie/Voorbeeldontwerpen.cpp
+    ui/Bedragweergave.h
+    ui/Bedragweergave.cpp
+    ui/Keypad.h
+    ui/Keypad.cpp
+    ui/VakKnop.h
+    ui/VakKnop.cpp
+    ui/MachineVoorkant.h
+    ui/MachineVoorkant.cpp
+    ui/MachineAchterkant.h
+    ui/MachineAchterkant.cpp
     ui/MachineView.h
     ui/MachineView.cpp
+    ui/ConfiguratorPanel.h
+    ui/ConfiguratorPanel.cpp
 )
 
-target_include_directories(vendingmachine PRIVATE interfaces src/domain ui)
+target_include_directories(vendingmachine PRIVATE interfaces src/domain src/configuratie ui)
 target_link_libraries(vendingmachine PRIVATE Qt6::Widgets)
 
 include(GNUInstallDirs)

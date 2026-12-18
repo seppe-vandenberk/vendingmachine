@@ -1,358 +1,170 @@
 #include "MachineView.h"
 
-#include <QFrame>
-#include <QGridLayout>
+#include "AutomaatOntwerp.h"
+#include "MachineAchterkant.h"
+#include "MachineVoorkant.h"
+
+#include <QColor>
 #include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QListWidget>
-#include <QPushButton>
-#include <QSignalBlocker>
-#include <QSlider>
 #include <QStackedWidget>
-#include <QStyle>
-#include <QTabWidget>
-#include <QTableWidget>
 #include <QToolButton>
-#include <QVBoxLayout>
 
-#include <iterator>
-
-namespace {
-
-// Munten in de wisselgeldbuisjes, in eurocent.
-constexpr int kMunten[] = {5, 10, 20, 50, 100, 200};
-
-// Speciale keypad-toetsen.
-const QString kToetsWis = QStringLiteral("Wis");
-const QString kToetsOk = QStringLiteral("OK");
-
-// Kolommen van de voorraadtabel op de achterkant.
-enum VoorraadKolom { KolVak, KolProduct, KolVoorraad, KolCapaciteit, KolPrijs, KolAantal };
-
-QString euro(int cent)
-{
-    return QStringLiteral("€ %1,%2").arg(cent / 100).arg(cent % 100, 2, 10, QLatin1Char('0'));
-}
-
-QString vakCode(int rij, int kolom)
-{
-    return QString(QChar(u'A' + rij)) + QString::number(kolom + 1);
-}
-
-void herpolijst(QWidget *widget)
-{
-    widget->style()->unpolish(widget);
-    widget->style()->polish(widget);
-}
-
-} // namespace
-
-MachineView::MachineView(const MachineConfig &config, QWidget *parent)
+MachineView::MachineView(AutomaatOntwerp &ontwerp, QWidget *parent)
     : QWidget(parent)
-    , m_config(config)
+    , m_ontwerp(ontwerp)
 {
-    // Eerst alle vakken registreren: voor- en achterkant verwijzen ernaar.
-    for (int r = 0; r < m_config.rijen; ++r)
-        for (int k = 0; k < m_config.kolommen; ++k)
-            m_vakken.insert(vakCode(r, k), VakInfo{});
-
-    m_stack = new QStackedWidget;
+    m_stapel = new QStackedWidget(this);
     // Groeit tot 540x680, maar krimpt mee op kleinere schermen.
-    m_stack->setMinimumSize(480, 580);
-    m_stack->setMaximumSize(540, 680);
-    m_stack->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    m_stack->addWidget(maakVoorkant());
-    m_stack->addWidget(maakAchterkant());
+    m_stapel->setMinimumSize(480, 580);
+    m_stapel->setMaximumSize(540, 680);
+    m_stapel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
-    m_pijlTerug = maakPijl(QStringLiteral("◀"), tr("Terug naar de voorkant"));
-    m_pijlAchter = maakPijl(QStringLiteral("▶"), tr("Naar de achterkant (beheer)"));
-    connect(m_pijlTerug, &QToolButton::clicked, this, &MachineView::toonVoorkant);
-    connect(m_pijlAchter, &QToolButton::clicked, this, &MachineView::toonAchterkant);
+    m_achterkant = new MachineAchterkant(m_ontwerp, m_stapel);
+    m_stapel->addWidget(m_achterkant);
+    connect(m_achterkant, &MachineAchterkant::buisjesAanvullenGevraagd,
+            this, &MachineView::buisjesAanvullenGevraagd);
+    connect(m_achterkant, &MachineAchterkant::kassaLegenGevraagd,
+            this, &MachineView::kassaLegenGevraagd);
+    connect(m_achterkant, &MachineAchterkant::logHerladenGevraagd,
+            this, &MachineView::logHerladenGevraagd);
 
-    // Automaat centraal, pijlen aan weerszijden (de verborgen pijl houdt zijn
-    // plaats, zodat de automaat niet verspringt bij het omdraaien).
+    m_pijlNaarVoor = maakPijl(QStringLiteral("◀"), tr("Terug naar de voorkant"));
+    m_pijlNaarAchter = maakPijl(QStringLiteral("▶"), tr("Naar de achterkant (beheer)"));
+    connect(m_pijlNaarVoor, &QToolButton::clicked, this, &MachineView::toonVoorkant);
+    connect(m_pijlNaarAchter, &QToolButton::clicked, this, &MachineView::toonAchterkant);
+
+    // Automaat centraal, pijlen aan weerszijden. De verborgen pijl houdt zijn
+    // plaats, zodat de automaat niet verspringt bij het omdraaien.
     auto *layout = new QHBoxLayout(this);
     layout->setSpacing(16);
     layout->addStretch();
-    layout->addWidget(m_pijlTerug);
-    layout->addWidget(m_stack);
-    layout->addWidget(m_pijlAchter);
+    layout->addWidget(m_pijlNaarVoor);
+    layout->addWidget(m_stapel);
+    layout->addWidget(m_pijlNaarAchter);
     layout->addStretch();
 
+    m_structuur = structuur();
+    maakNieuweVoorkant();
     pasStijlToe();
-    for (auto it = m_vakken.cbegin(); it != m_vakken.cend(); ++it)
-        werkVakBij(it.key());
-    setDisplay(tr("Kies een product"));
-    setUitgifte(QString());
-    setKassa(0);
     toonVoorkant();
+
+    m_ontwerp.voegListenerToe(*this);
+}
+
+MachineView::~MachineView()
+{
+    m_ontwerp.verwijderListener(*this);
+}
+
+AutomaatOntwerp &MachineView::getOntwerp() const
+{
+    return m_ontwerp;
 }
 
 // ---------------------------------------------------------------------------
-// Opbouw
+// Doorgeven
 // ---------------------------------------------------------------------------
 
-QWidget *MachineView::maakVoorkant()
+void MachineView::toonMelding(const QString &tekst)
 {
-    auto *body = new QFrame;
-    body->setObjectName(QStringLiteral("machineBody"));
-    auto *v = new QVBoxLayout(body);
-    v->setContentsMargins(18, 14, 18, 18);
-    v->setSpacing(12);
-
-    auto *titel = new QLabel(m_config.naam.toUpper());
-    titel->setObjectName(QStringLiteral("machineTitel"));
-    titel->setAlignment(Qt::AlignCenter);
-    v->addWidget(titel);
-
-    auto *midden = new QHBoxLayout;
-    midden->setSpacing(12);
-
-    // --- Vitrine met de vakken (UC01) ---
-    auto *vitrine = new QFrame;
-    vitrine->setObjectName(QStringLiteral("vitrine"));
-    auto *grid = new QGridLayout(vitrine);
-    grid->setContentsMargins(8, 8, 8, 8);
-    grid->setSpacing(6);
-    for (int r = 0; r < m_config.rijen; ++r) {
-        for (int k = 0; k < m_config.kolommen; ++k) {
-            const QString code = vakCode(r, k);
-            auto *knop = new QToolButton;
-            knop->setObjectName(QStringLiteral("vak"));
-            // Ignored: alle vakken even groot, ongeacht de lengte van de tekst.
-            knop->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-            knop->setMinimumSize(40, 40);
-            knop->setCursor(Qt::PointingHandCursor);
-            connect(knop, &QToolButton::clicked, this, [this, code] { kiesVak(code); });
-            grid->addWidget(knop, r, k);
-            m_vakken[code].knop = knop;
-        }
-    }
-    midden->addWidget(vitrine, 1);
-
-    // --- Bedieningspaneel ---
-    auto *paneel = new QFrame;
-    paneel->setObjectName(QStringLiteral("paneel"));
-    paneel->setFixedWidth(165);
-    auto *pv = new QVBoxLayout(paneel);
-    pv->setContentsMargins(10, 10, 10, 10);
-    pv->setSpacing(8);
-
-    m_display = new QLabel;
-    m_display->setObjectName(QStringLiteral("display"));
-    m_display->setWordWrap(true);
-    m_display->setMinimumHeight(64);
-    m_display->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-    pv->addWidget(m_display);
-
-    // Melk & suiker, enkel bij de koffieautomaat (UC07).
-    if (m_config.supplementen) {
-        auto *opties = new QGridLayout;
-        opties->setHorizontalSpacing(6);
-        auto *melk = new QSlider(Qt::Horizontal);
-        auto *suiker = new QSlider(Qt::Horizontal);
-        for (QSlider *s : {melk, suiker}) {
-            s->setRange(0, 3);
-            s->setPageStep(1);
-            connect(s, &QSlider::valueChanged, this, [this, melk, suiker] {
-                emit supplementenGewijzigd(melk->value(), suiker->value());
-            });
-        }
-        opties->addWidget(new QLabel(tr("Melk")), 0, 0);
-        opties->addWidget(melk, 0, 1);
-        opties->addWidget(new QLabel(tr("Suiker")), 1, 0);
-        opties->addWidget(suiker, 1, 1);
-        pv->addLayout(opties);
-    }
-
-    // Keypad: rijletters, kolomcijfers, Wis en OK.
-    // (Niet "C" voor wissen: dat botst met rij C.)
-    QStringList toetsen;
-    for (int r = 0; r < m_config.rijen; ++r)
-        toetsen << QString(QChar(u'A' + r));
-    for (int k = 0; k < m_config.kolommen; ++k)
-        toetsen << QString::number(k + 1);
-    toetsen << kToetsWis << kToetsOk;
-
-    auto *keypad = new QGridLayout;
-    keypad->setSpacing(4);
-    for (int i = 0; i < toetsen.size(); ++i) {
-        const QString toets = toetsen.at(i);
-        auto *knop = new QPushButton(toets);
-        knop->setCursor(Qt::PointingHandCursor);
-        connect(knop, &QPushButton::clicked, this, [this, toets] { drukToets(toets); });
-        keypad->addWidget(knop, i / 3, i % 3);
-    }
-    pv->addLayout(keypad);
-
-    // Betaalzone (UC02): plaats voor munten, biljetten en contactloos.
-    auto *betaalTitel = new QLabel(tr("Betalen"));
-    betaalTitel->setObjectName(QStringLiteral("sectieTitel"));
-    pv->addWidget(betaalTitel);
-    for (const QString &tekst : {tr("▭  Munten"), tr("▭  Biljetten")}) {
-        auto *gleuf = new QLabel(tekst);
-        gleuf->setObjectName(QStringLiteral("gleuf"));
-        pv->addWidget(gleuf);
-    }
-    auto *contactloos = new QPushButton(tr("Contactloos"));
-    contactloos->setCursor(Qt::PointingHandCursor);
-    connect(contactloos, &QPushButton::clicked, this, &MachineView::contactloosGevraagd);
-    pv->addWidget(contactloos);
-
-    // Annuleren (UC05).
-    auto *annuleer = new QPushButton(tr("Annuleer"));
-    annuleer->setObjectName(QStringLiteral("annuleer"));
-    annuleer->setCursor(Qt::PointingHandCursor);
-    connect(annuleer, &QPushButton::clicked, this, [this] {
-        m_invoer.clear();
-        emit annuleerGevraagd();
-    });
-    pv->addWidget(annuleer);
-
-    pv->addStretch();
-
-    // Wisselgeldbakje (UC04).
-    auto *wisselgeld = new QLabel(tr("Wisselgeld"));
-    wisselgeld->setObjectName(QStringLiteral("bakje"));
-    wisselgeld->setAlignment(Qt::AlignCenter);
-    wisselgeld->setFixedHeight(40);
-    pv->addWidget(wisselgeld);
-
-    midden->addWidget(paneel);
-    v->addLayout(midden, 1);
-
-    // --- Uitgiftevak (UC03) ---
-    auto *uitgifteRij = new QHBoxLayout;
-    uitgifteRij->setSpacing(8);
-    m_uitgifte = new QLabel;
-    m_uitgifte->setObjectName(QStringLiteral("uitgifte"));
-    m_uitgifte->setAlignment(Qt::AlignCenter);
-    m_uitgifte->setFixedHeight(64);
-    uitgifteRij->addWidget(m_uitgifte, 1);
-    auto *uitnemen = new QPushButton(tr("Uitnemen"));
-    uitnemen->setObjectName(QStringLiteral("uitnemen"));
-    uitnemen->setCursor(Qt::PointingHandCursor);
-    uitnemen->setFixedHeight(64);
-    connect(uitnemen, &QPushButton::clicked, this, [this] {
-        setUitgifte(QString());
-        emit productUitgenomen();
-    });
-    uitgifteRij->addWidget(uitnemen);
-    v->addLayout(uitgifteRij);
-
-    return body;
+    m_voorkant->toonMelding(tekst);
 }
 
-QWidget *MachineView::maakAchterkant()
+void MachineView::toonInUitgiftevak(const QString &tekst)
 {
-    auto *achter = new QFrame;
-    achter->setObjectName(QStringLiteral("machineAchter"));
-    auto *v = new QVBoxLayout(achter);
-    v->setContentsMargins(18, 14, 18, 18);
-    v->setSpacing(12);
-
-    auto *titel = new QLabel(tr("%1 · ACHTERKANT").arg(m_config.naam.toUpper()));
-    titel->setObjectName(QStringLiteral("machineTitel"));
-    titel->setAlignment(Qt::AlignCenter);
-    v->addWidget(titel);
-
-    auto *tabs = new QTabWidget;
-    tabs->setObjectName(QStringLiteral("beheerTabs"));
-    v->addWidget(tabs, 1);
-
-    // --- Voorraad & prijzen (UC08, UC09) ---
-    auto *voorraadPagina = new QWidget;
-    auto *vv = new QVBoxLayout(voorraadPagina);
-    m_voorraadTabel = new QTableWidget(int(m_vakken.size()), KolAantal);
-    m_voorraadTabel->setHorizontalHeaderLabels(
-        {tr("Vak"), tr("Product"), tr("Voorraad"), tr("Capaciteit"), tr("Prijs")});
-    m_voorraadTabel->verticalHeader()->setVisible(false);
-    m_voorraadTabel->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_voorraadTabel->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_voorraadTabel->setEditTriggers(QAbstractItemView::DoubleClicked
-                                     | QAbstractItemView::EditKeyPressed);
-    m_voorraadTabel->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_voorraadTabel->horizontalHeader()->setSectionResizeMode(KolProduct, QHeaderView::Stretch);
-
-    int rij = 0;
-    for (int r = 0; r < m_config.rijen; ++r) {
-        for (int k = 0; k < m_config.kolommen; ++k, ++rij) {
-            m_vakken[vakCode(r, k)].tabelRij = rij;
-            for (int kol = 0; kol < KolAantal; ++kol) {
-                auto *item = new QTableWidgetItem;
-                Qt::ItemFlags vlaggen = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
-                if (kol == KolPrijs)
-                    vlaggen |= Qt::ItemIsEditable; // prijs aanpassen (UC09)
-                item->setFlags(vlaggen);
-                m_voorraadTabel->setItem(rij, kol, item);
-            }
-        }
-    }
-    connect(m_voorraadTabel, &QTableWidget::cellChanged, this, &MachineView::prijsCelGewijzigd);
-    vv->addWidget(m_voorraadTabel);
-
-    auto *hint = new QLabel(tr("Dubbelklik op een prijs om ze aan te passen."));
-    hint->setObjectName(QStringLiteral("hint"));
-    vv->addWidget(hint);
-
-    auto *bijvullen = new QPushButton(tr("Geselecteerd vak bijvullen"));
-    connect(bijvullen, &QPushButton::clicked, this, [this] {
-        const int r = m_voorraadTabel->currentRow();
-        if (r < 0)
-            return;
-        emit bijvullenGevraagd(m_voorraadTabel->item(r, KolVak)->text());
-    });
-    vv->addWidget(bijvullen);
-    tabs->addTab(voorraadPagina, tr("Voorraad && prijzen"));
-
-    // --- Geldbeheer (UC10) ---
-    auto *geldPagina = new QWidget;
-    auto *gv = new QVBoxLayout(geldPagina);
-    m_kassaLabel = new QLabel;
-    m_kassaLabel->setObjectName(QStringLiteral("kassa"));
-    gv->addWidget(m_kassaLabel);
-
-    m_geldTabel = new QTableWidget(int(std::size(kMunten)), 2);
-    m_geldTabel->setHorizontalHeaderLabels({tr("Munt"), tr("Aantal in buisje")});
-    m_geldTabel->verticalHeader()->setVisible(false);
-    m_geldTabel->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_geldTabel->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    for (int i = 0; i < int(std::size(kMunten)); ++i) {
-        m_geldTabel->setItem(i, 0, new QTableWidgetItem(euro(kMunten[i])));
-        m_geldTabel->setItem(i, 1, new QTableWidgetItem(QStringLiteral("0")));
-    }
-    gv->addWidget(m_geldTabel);
-
-    auto *geldKnoppen = new QHBoxLayout;
-    auto *aanvullen = new QPushButton(tr("Buisjes aanvullen"));
-    connect(aanvullen, &QPushButton::clicked, this, &MachineView::buisjesAanvullenGevraagd);
-    auto *legen = new QPushButton(tr("Kassa legen"));
-    connect(legen, &QPushButton::clicked, this, &MachineView::kassaLegenGevraagd);
-    geldKnoppen->addWidget(aanvullen);
-    geldKnoppen->addWidget(legen);
-    gv->addLayout(geldKnoppen);
-    tabs->addTab(geldPagina, tr("Geldbeheer"));
-
-    // --- Foutcodes (UC11) ---
-    auto *logPagina = new QWidget;
-    auto *lv = new QVBoxLayout(logPagina);
-    m_log = new QListWidget;
-    lv->addWidget(m_log);
-    auto *herladen = new QPushButton(tr("Logbestand herladen"));
-    connect(herladen, &QPushButton::clicked, this, &MachineView::logHerladenGevraagd);
-    lv->addWidget(herladen);
-    tabs->addTab(logPagina, tr("Foutcodes"));
-
-    return achter;
+    m_voorkant->toonInUitgiftevak(tekst);
 }
 
-QToolButton *MachineView::maakPijl(const QString &symbool, const QString &tip)
+void MachineView::toonGeldbeheer(const Geldbeheer &geldbeheer)
 {
-    auto *pijl = new QToolButton;
+    m_achterkant->toonGeldbeheer(geldbeheer);
+}
+
+void MachineView::voegLogToe(const QString &regel)
+{
+    m_achterkant->voegLogToe(regel);
+}
+
+// ---------------------------------------------------------------------------
+// Observer
+// ---------------------------------------------------------------------------
+
+void MachineView::automaatGewijzigd()
+{
+    const QString nieuweStructuur = structuur();
+    if (nieuweStructuur != m_structuur) {
+        m_structuur = nieuweStructuur;
+        maakNieuweVoorkant(); // toont meteen alles
+    } else {
+        m_voorkant->werkBij();
+    }
+    m_achterkant->werkBij();
+
+    if (m_ontwerp.getKleurRgb() != m_kleur)
+        pasStijlToe();
+
+    emit ontwerpGewijzigd();
+}
+
+void MachineView::maakNieuweVoorkant()
+{
+    const bool achterkantZichtbaar = m_voorkant && m_stapel->currentWidget() == m_achterkant;
+
+    auto *nieuw = new MachineVoorkant(m_ontwerp, m_stapel);
+    connect(nieuw, &MachineVoorkant::vakGekozen, this, &MachineView::vakGekozen);
+    connect(nieuw, &MachineVoorkant::supplementenGewijzigd, this, &MachineView::supplementenGewijzigd);
+    connect(nieuw, &MachineVoorkant::contactloosGevraagd, this, &MachineView::contactloosGevraagd);
+    connect(nieuw, &MachineVoorkant::annuleerGevraagd, this, &MachineView::annuleerGevraagd);
+    connect(nieuw, &MachineVoorkant::productUitgenomen, this, &MachineView::productUitgenomen);
+    m_stapel->insertWidget(0, nieuw);
+
+    if (m_voorkant) {
+        m_stapel->removeWidget(m_voorkant);
+        m_voorkant->deleteLater(); // veilig, ook als we vanuit een van zijn signals komen
+    }
+    m_voorkant = nieuw;
+
+    if (achterkantZichtbaar)
+        m_stapel->setCurrentWidget(m_achterkant);
+    else
+        m_stapel->setCurrentWidget(m_voorkant);
+}
+
+QString MachineView::structuur() const
+{
+    return QStringLiteral("%1x%2|%3%4%5|%6")
+        .arg(m_ontwerp.getRijen())
+        .arg(m_ontwerp.getKolommen())
+        .arg(static_cast<int>(m_ontwerp.biedtAan(Betaalwijze::Munten)))
+        .arg(static_cast<int>(m_ontwerp.biedtAan(Betaalwijze::Biljetten)))
+        .arg(static_cast<int>(m_ontwerp.biedtAan(Betaalwijze::Contactloos)))
+        .arg(static_cast<int>(m_ontwerp.heeftKoffieOpties()));
+}
+
+// ---------------------------------------------------------------------------
+// Omdraaien
+// ---------------------------------------------------------------------------
+
+void MachineView::toonVoorkant()
+{
+    m_stapel->setCurrentWidget(m_voorkant);
+    m_pijlNaarVoor->hide();
+    m_pijlNaarAchter->show();
+}
+
+void MachineView::toonAchterkant()
+{
+    m_stapel->setCurrentWidget(m_achterkant);
+    m_pijlNaarAchter->hide();
+    m_pijlNaarVoor->show();
+}
+
+QToolButton *MachineView::maakPijl(const QString &symbool, const QString &uitleg)
+{
+    auto *pijl = new QToolButton(this);
     pijl->setObjectName(QStringLiteral("pijl"));
     pijl->setText(symbool);
-    pijl->setToolTip(tip);
+    pijl->setToolTip(uitleg);
     pijl->setCursor(Qt::PointingHandCursor);
     pijl->setFixedSize(48, 140);
 
@@ -362,11 +174,17 @@ QToolButton *MachineView::maakPijl(const QString &symbool, const QString &tip)
     return pijl;
 }
 
+// ---------------------------------------------------------------------------
+// Stijl
+// ---------------------------------------------------------------------------
+
 void MachineView::pasStijlToe()
 {
-    const QString kleur = m_config.kleur.name();
-    const QString licht = m_config.kleur.lighter(125).name();
-    const QString donker = m_config.kleur.darker(160).name();
+    m_kleur = m_ontwerp.getKleurRgb();
+    const QColor basis = QColor::fromRgb(m_kleur);
+    const QString kleur = basis.name();
+    const QString licht = basis.lighter(125).name();
+    const QString donker = basis.darker(160).name();
 
     setStyleSheet(QStringLiteral(R"(
 #machineBody {
@@ -379,7 +197,7 @@ void MachineView::pasStijlToe()
     border: 4px solid #4b525a;
     border-radius: 22px;
 }
-#machineTitel {
+QLabel#machineTitel {
     color: white;
     font-size: 20px;
     font-weight: 800;
@@ -448,7 +266,7 @@ QLabel#gleuf {
     background: #15181c;
     color: #8a929c;
     border-radius: 4px;
-    padding: 4px 6px;
+    padding: 5px 2px;
 }
 QLabel#bakje {
     background: #15181c;
@@ -481,7 +299,11 @@ QLabel#kassa {
     font-weight: 700;
 }
 QLabel#hint {
-    color: #6b737c;
+    color: #8a929c;
+}
+QLabel#melding {
+    color: #e74c3c;
+    font-weight: 600;
 }
 QToolButton#pijl {
     background: %3;
@@ -494,168 +316,4 @@ QToolButton#pijl:hover {
     background: %1;
 }
 )").arg(kleur, licht, donker));
-}
-
-// ---------------------------------------------------------------------------
-// Gegevens tonen
-// ---------------------------------------------------------------------------
-
-void MachineView::setVak(const QString &code, const QString &product, int prijsCent,
-                         int voorraad, int capaciteit)
-{
-    auto it = m_vakken.find(code);
-    if (it == m_vakken.end())
-        return;
-    it->product = product;
-    it->prijsCent = prijsCent;
-    it->voorraad = voorraad;
-    it->capaciteit = capaciteit;
-    werkVakBij(code);
-}
-
-void MachineView::setDisplay(const QString &tekst)
-{
-    m_display->setText(tekst);
-}
-
-void MachineView::setUitgifte(const QString &tekst)
-{
-    m_uitgifte->setText(tekst.isEmpty() ? tr("UITGIFTE") : tekst);
-}
-
-void MachineView::setBuisje(int coupureCent, int aantal)
-{
-    for (int i = 0; i < int(std::size(kMunten)); ++i) {
-        if (kMunten[i] == coupureCent) {
-            m_geldTabel->item(i, 1)->setText(QString::number(aantal));
-            return;
-        }
-    }
-}
-
-void MachineView::setKassa(int totaalCent)
-{
-    m_kassaLabel->setText(tr("In kassa: %1").arg(euro(totaalCent)));
-}
-
-void MachineView::voegLogToe(const QString &regel)
-{
-    m_log->addItem(regel);
-    m_log->scrollToBottom();
-}
-
-void MachineView::automaatGewijzigd()
-{
-    // Team B: haal hier de nieuwe toestand uit het domein en roep setVak(),
-    // setBuisje(), setKassa(), ... aan. Voorlopig enkel opnieuw tekenen.
-    for (auto it = m_vakken.cbegin(); it != m_vakken.cend(); ++it)
-        werkVakBij(it.key());
-}
-
-void MachineView::toonVoorkant()
-{
-    m_stack->setCurrentIndex(0);
-    m_pijlTerug->hide();
-    m_pijlAchter->show();
-}
-
-void MachineView::toonAchterkant()
-{
-    m_stack->setCurrentIndex(1);
-    m_pijlAchter->hide();
-    m_pijlTerug->show();
-}
-
-// ---------------------------------------------------------------------------
-// Interne afhandeling
-// ---------------------------------------------------------------------------
-
-void MachineView::drukToets(const QString &toets)
-{
-    if (toets == kToetsWis) {
-        m_invoer.clear();
-        setDisplay(tr("Kies een product"));
-        return;
-    }
-    if (toets == kToetsOk) {
-        const QString code = m_invoer;
-        m_invoer.clear();
-        if (m_vakken.contains(code))
-            kiesVak(code);
-        else
-            setDisplay(tr("Ongeldige code\n%1").arg(code.isEmpty() ? QStringLiteral("—") : code));
-        return;
-    }
-
-    if (toets.at(0).isLetter())
-        m_invoer = toets;          // nieuwe rij-letter: begin opnieuw
-    else if (m_invoer.size() == 1)
-        m_invoer += toets;         // letter + cijfer, bv. "A1"
-    else
-        return;                    // cijfer zonder letter ervoor: negeren
-    setDisplay(tr("Code: %1").arg(m_invoer));
-}
-
-void MachineView::kiesVak(const QString &code)
-{
-    const VakInfo &vak = m_vakken.value(code);
-    if (vak.product.isEmpty())
-        setDisplay(tr("%1\nLeeg vak").arg(code));
-    else if (vak.voorraad <= 0)
-        setDisplay(tr("%1  %2\nUitverkocht").arg(code, vak.product));
-    else
-        setDisplay(tr("%1  %2\n%3").arg(code, vak.product, euro(vak.prijsCent)));
-    emit vakGekozen(code);
-}
-
-void MachineView::werkVakBij(const QString &code)
-{
-    const VakInfo &vak = m_vakken.value(code);
-    const bool leeg = vak.product.isEmpty() || vak.voorraad <= 0;
-
-    if (vak.knop) {
-        QString product = vak.knop->fontMetrics().elidedText(vak.product, Qt::ElideRight, 66);
-        product.replace(QLatin1Char('&'), QStringLiteral("&&")); // geen sneltoets-teken
-        vak.knop->setText(vak.product.isEmpty()
-                              ? code + QStringLiteral("\n—")
-                              : QStringLiteral("%1\n%2\n%3").arg(code, product, euro(vak.prijsCent)));
-        vak.knop->setToolTip(vak.product.isEmpty()
-                                 ? tr("Vak %1 is leeg").arg(code)
-                                 : tr("%1 – nog %2 stuks").arg(vak.product).arg(vak.voorraad));
-        vak.knop->setProperty("leeg", leeg);
-        herpolijst(vak.knop);
-    }
-
-    if (m_voorraadTabel && vak.tabelRij >= 0) {
-        const QSignalBlocker blokkeer(m_voorraadTabel);
-        const int r = vak.tabelRij;
-        m_voorraadTabel->item(r, KolVak)->setText(code);
-        m_voorraadTabel->item(r, KolProduct)->setText(vak.product.isEmpty() ? QStringLiteral("—")
-                                                                            : vak.product);
-        m_voorraadTabel->item(r, KolVoorraad)->setText(QString::number(vak.voorraad));
-        m_voorraadTabel->item(r, KolCapaciteit)->setText(QString::number(vak.capaciteit));
-        m_voorraadTabel->item(r, KolPrijs)->setText(euro(vak.prijsCent));
-    }
-}
-
-void MachineView::prijsCelGewijzigd(int rij, int kolom)
-{
-    if (kolom != KolPrijs)
-        return;
-    const QString code = m_voorraadTabel->item(rij, KolVak)->text();
-    if (!m_vakken.contains(code))
-        return;
-
-    // Aanvaardt "1,50", "1.50", "€ 1,50", ...
-    QString tekst = m_voorraadTabel->item(rij, KolPrijs)->text();
-    tekst.remove(QStringLiteral("€")).replace(QLatin1Char(','), QLatin1Char('.'));
-    bool ok = false;
-    const double euros = tekst.trimmed().toDouble(&ok);
-
-    if (ok && euros >= 0.0) { // geen negatieve prijzen (UC09)
-        const int cent = qRound(euros * 100.0);
-        m_vakken[code].prijsCent = cent;
-        emit prijsGewijzigd(code, cent);
-    }
-    werkVakBij(code); // ongeldige invoer: oude prijs terugzetten
 }
