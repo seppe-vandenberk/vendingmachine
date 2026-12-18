@@ -12,6 +12,7 @@ class Keypad;
 class QHBoxLayout;
 class QGridLayout;
 class QLabel;
+class UitgifteAnimatie;
 class QToolButton;
 class VakKnop;
 
@@ -32,6 +33,7 @@ public:
     void werkBij(); // naam, producten, prijzen en voorraad opnieuw tonen
     void toonMelding(const QString &tekst);
     void toonInUitgiftevak(const QString &tekst); // leeg = niets in het vak
+    void toonLevering(const QString &vakCode);    // UC03: animatie van het product in het vak
 
 signals:
     void vakGekozen(const QString &code);             // UC01
@@ -65,7 +67,7 @@ private:
     QHash<QString, VakKnop *> m_vakKnoppen; // vakcode → knop
     QLabel *m_titel = nullptr;
     QLabel *m_display = nullptr;
-    QLabel *m_uitgifte = nullptr;
+    UitgifteAnimatie *m_uitgifte = nullptr;
     Keypad *m_keypad = nullptr;
 };
 

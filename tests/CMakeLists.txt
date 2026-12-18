@@ -58,9 +58,15 @@ voeg_test_toe(TestBetaalController
     ../ui/Keypad.h ../ui/Keypad.cpp
     ../ui/VakKnop.h ../ui/VakKnop.cpp
     ../ui/Bedragweergave.h ../ui/Bedragweergave.cpp
+    ../ui/pixelart/Pixelsprite.h ../ui/pixelart/Pixelsprite.cpp
+    ../ui/Productsprites.h ../ui/Productsprites.cpp
+    ../ui/UitgifteAnimatie.h ../ui/UitgifteAnimatie.cpp
 )
 target_link_libraries(TestBetaalController PRIVATE audio Qt6::Widgets)
-target_include_directories(TestBetaalController PRIVATE ${CMAKE_SOURCE_DIR}/ui)
+target_include_directories(TestBetaalController PRIVATE
+    ${CMAKE_SOURCE_DIR}/ui
+    ${CMAKE_SOURCE_DIR}/ui/pixelart
+    ${CMAKE_SOURCE_DIR}/src/configuratie)
 set_tests_properties(TestBetaalController PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # Team C – productlevering & uitgiftevak
@@ -78,3 +84,10 @@ voeg_test_toe(TestKoffieBereiding
     doubles/TelLeveringListener.cpp
 )
 voeg_test_toe(TestUitgiftevak)
+
+# UI – pixel-art van de producten
+voeg_test_toe(TestProductsprites ../ui/pixelart/Pixelsprite.h ../ui/pixelart/Pixelsprite.cpp
+    ../ui/Productsprites.h ../ui/Productsprites.cpp
+)
+target_link_libraries(TestProductsprites PRIVATE Qt6::Gui)
+target_include_directories(TestProductsprites PRIVATE ${CMAKE_SOURCE_DIR}/ui/pixelart ${CMAKE_SOURCE_DIR}/ui)

@@ -5,6 +5,7 @@
 #include "Biljet.h"
 #include "Keypad.h"
 #include "Munt.h"
+#include "UitgifteAnimatie.h"
 #include "VakKnop.h"
 
 #include <QGridLayout>
@@ -203,16 +204,14 @@ QHBoxLayout *MachineVoorkant::maakUitgiftezone()
     auto *zone = new QHBoxLayout;
     zone->setSpacing(8);
 
-    m_uitgifte = new QLabel(this);
-    m_uitgifte->setObjectName(QStringLiteral("uitgifte"));
-    m_uitgifte->setAlignment(Qt::AlignCenter);
-    m_uitgifte->setFixedHeight(64);
+    m_uitgifte = new UitgifteAnimatie(this);
+    m_uitgifte->setFixedHeight(90);
     zone->addWidget(m_uitgifte, 1);
 
     auto *uitnemen = new QPushButton(tr("Uitnemen"), this);
     uitnemen->setObjectName(QStringLiteral("uitnemen"));
     uitnemen->setCursor(Qt::PointingHandCursor);
-    uitnemen->setFixedHeight(64);
+    uitnemen->setFixedHeight(90);
     connect(uitnemen, &QPushButton::clicked, this, [this] {
         toonInUitgiftevak(QString());
         emit productUitgenomen();
@@ -242,7 +241,21 @@ void MachineVoorkant::toonMelding(const QString &tekst)
 
 void MachineVoorkant::toonInUitgiftevak(const QString &tekst)
 {
-    m_uitgifte->setText(tekst.isEmpty() ? tr("UITGIFTE") : tekst);
+    if (tekst.isEmpty()) {
+        m_uitgifte->reset();
+        m_uitgifte->setTekst(tr("UITGIFTE"));
+    } else {
+        m_uitgifte->setTekst(tekst);
+    }
+}
+
+void MachineVoorkant::toonLevering(const QString &vakCode)
+{
+    const std::string code = vakCode.toStdString();
+    if (!m_ontwerp.heeftVak(code))
+        return;
+    const VakOntwerp &vak = m_ontwerp.getVak(code);
+    m_uitgifte->start(vak.getProductNaam(), m_ontwerp.getLeveringssysteem());
 }
 
 // ---------------------------------------------------------------------------
